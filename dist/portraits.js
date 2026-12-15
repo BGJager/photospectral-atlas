@@ -43,7 +43,7 @@ window.buildPortrait = function buildPortrait({state,host,planet,link,refresh,se
         vesta:'灶神星位于主小行星带。这里单独绘制它的轨道，以便与背景粒子的示意分布对照。'
       };
       intro=notes[planet.id] || (planet.moon?
-        '轨道以'+state.parent.name+'为中心，倾角相对主天体赤道面。初始位置、轨道朝向和照明均为示意。':
+        '轨道以'+planet.parentName+'为中心，倾角相对主天体赤道面。初始位置、轨道朝向和照明均为示意。':
         '这颗矮行星位于海王星轨道以外。虚线显示由轨道根数推算的固定椭圆轨道。');
       note=label+' · 球面近似，照明为示意'+(planet.id==='pluto'?'。背面和南极含低分辨率补绘。':'');
       references=link(planet.refs[0],'轨道参数')+' · '+link(planet.refs[1],'半径来源');

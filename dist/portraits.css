@@ -59,7 +59,6 @@
   #universe.inspecting { min-height:calc(100svh - var(--head)); }
   #universe.inspecting :is(.glass, #simulation) { display:none; }
   #universe.inspecting .systemHead { max-height:0; padding-top:0; }
-  #universe.inspecting #viewport { height:clamp(302px,80vw,495px); }
   #inspection { position:static; order:3; display:flex; flex-direction:column; }
   #exitPortrait { top:9px; left:var(--hud); height:34px; font-size:13px; z-index:1; }
   #bodyPanel { position:relative; left:auto; top:auto; transform:none; width:auto; max-height:none; margin:22px var(--hud) 0; padding:0; overflow:visible; }
@@ -93,7 +92,7 @@
 #inspection[inert] * { pointer-events:none; }
 #zoomReadout {
   position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%);
-  font:12px var(--mono); color:#c7cacf; pointer-events:none;
+  font:12px var(--mono); color:#c7cacf; white-space:nowrap; pointer-events:none;
 }
 #universe.minimal #zoomReadout { display:none; }
 .systemTitle { display:flex; align-items:center; gap:18px; }

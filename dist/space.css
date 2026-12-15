@@ -42,8 +42,9 @@ nav { gap: clamp(19px, 3vw, 54px); }
   text-shadow:0 1px 4px #020509,0 0 6px #020509,0 0 9px #020509; padding:2px 6px; white-space:nowrap;
 }
 #universe .marker.selected { color:var(--accent); z-index:3; }
-.marker.concealed span { visibility:hidden; }
-.marker.concealed:not(:focus-visible) { pointer-events:none; }
+.marker.quiet:not(:hover,:focus-visible,.selected) span { visibility:hidden; }
+.marker.quiet:is(:hover,:focus-visible) span { background:#06090ed6; border-radius:4px; }
+#planetStrip button { touch-action:manipulation; }
 .marker.selected span { background:#14161dd9; border:1px solid #ebc27a88; border-radius:6px; }
 .marker:hover,.marker:focus-visible{ z-index:4; color:var(--accent); }
 #coordinateTools { position:absolute; right:var(--hud); top:50%; transform:translateY(-50%); display:grid; gap:10px; }
@@ -167,6 +168,7 @@ nav { gap: clamp(19px, 3vw, 54px); }
 .planetHeading small { font-size:12px; color:var(--accent); }
 .planetHeading :is(img,canvas) { width:57px; height:57px; }
 .planetHeading h2 { font-size:18px; letter-spacing:.01em; }
+#universe #planetInfo.deferCard { visibility:hidden; pointer-events:none; }
 #planetInfo dl { border-top:1px solid var(--hairline); padding-top:8px; }
 #planetInfo dl>div { justify-content:space-between; margin-top:6px; }
 #planetInfo dd { font:14px/1.5 var(--mono); margin:0; }
@@ -289,7 +291,7 @@ nav { gap: clamp(19px, 3vw, 54px); }
   .groupZoom { display:flex; border-radius:9px; }
   #coordinateTools .groupZoom button+button { border-top:none; border-left:1px solid var(--hairline); }
   #gesture { font-size:0; left:var(--hud); bottom:12px; transform:none; }
-  #gesture::before { content:"拖动旋转 · 双指缩放"; font-size:12px; }
+  #gesture::before { content:"双击特写 · 双指缩放"; font-size:12px; }
   #simulation {
     position:relative; order:3; display:grid; grid-template-columns:1fr auto; padding:9px var(--hud) 7px;
     height:auto; gap:6px; background:transparent; backdrop-filter:none;

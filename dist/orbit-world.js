@@ -50,14 +50,15 @@ window.orbitWorld = (() => {
     trappist1:[3.38,5.78,1.8,4.12,.78,2.87,5.18], proxima:[3.32,-.67],
     barnard:[-.14,2.38,4.01,.93], gj411:[3.75,.92], epsilon:[.9]
   };
-  function position(body,index,state,radial) {
+  function orbitFor(body,index,state,radial) {
     if (state.host==='sun') {
       const days=body.moon ? state.days : state.days+2000;
-      return window.solarOrbit(body,days,radial).position;
+      return window.solarOrbit(body,days,radial);
     }
     const angle=phases[state.host][index]+tau*(state.days%body.period)/body.period;
     const r=radial(body.a);
-    return [r*Math.cos(angle),0,r*Math.sin(angle)];
+    const at=delta=>[r*Math.cos(angle+delta),0,r*Math.sin(angle+delta)];
+    return {position:at(0),at};
   }
   function binaryOrbit(days) {
     const {massFractionA:f,periodYears,eccentricity:e}=window.ALPHA_ORBIT;
@@ -65,7 +66,8 @@ window.orbitWorld = (() => {
     let anomaly=mean;
     for (let i=0;i<7;i++) anomaly-=(anomaly-e*Math.sin(anomaly)-mean)/(1-e*Math.cos(anomaly));
     const minor=Math.sqrt(1-e*e);
-    function at(id,t=anomaly) {
+    function at(id,delta=0) {
+      const t=anomaly+delta;
       const a=(id==='alphaA'?f-1:f)*1.12;
       return [a*(Math.cos(t)-e),0,a*minor*Math.sin(t)];
     }
@@ -85,7 +87,10 @@ window.orbitWorld = (() => {
     let target;
     if (host.binary) {
       const at=binaryOrbit(state.days);
-      for (const id of ['alphaA','alphaB']) add(hosts[id],at(id),.102*hosts[id].radius,true);
+      for (const id of ['alphaA','alphaB']) {
+        const component=add(hosts[id],at(id),.102*hosts[id].radius,true);
+        component.at=delta=>at(id,delta);
+      }
       target=entries.find(e=>e.body===host);
     } else {
       const solar=state.host==='sun';
@@ -93,15 +98,17 @@ window.orbitWorld = (() => {
       const frame=local && localFrame(local.id);
       const fromAU=window.solarAtlas.AU/scale.limit;
       const radial=local ? a=>a*fromAU : scale.radial;
-      const origin=local ? position(local,0,state,radial) : [0,0,0];
+      const origin=local ? orbitFor(local,0,state,radial).position : [0,0,0];
       const relative=p=>local ? frame.toLocal(difference(p,origin)) : p;
       const starRadius=local ? host.radius*695700/scale.limit : scale.central;
       const star=add(host,relative([0,0,0]),starRadius,true);
       const planets=solar ? host.planets.concat(window.solarAtlas.minors) : host.planets;
       for (const [index,body] of planets.entries()) {
-        const center=position(body,index,state,radial);
+        const path=orbitFor(body,index,state,radial);
+        const center=path.position;
         const radius=local ? (body===local?scale.central:body.radius/scale.limit) : scale.bodyRadius(body);
         const planet=add(body,relative(center),radius,false,star);
+        if (!local) planet.at=path.at;
         if (!solar || !systems[body.id]) continue;
         const {moons}=systems[body.id];
         const axes=localFrame(body.id);
@@ -113,10 +120,12 @@ window.orbitWorld = (() => {
           return 2*radius*(d/body.radius)**.42;
         };
         for (const moon of moons) {
-          const offset=position(moon,0,state,orbit);
-          const point=local===body ? offset : relative(sum(center,axes.toWorld(offset)));
+          const path=orbitFor(moon,0,state,orbit);
+          const toScene=offset=>local===body ? offset : relative(sum(center,axes.toWorld(offset)));
           const size=local===body ? scale.bodyRadius(moon) : moon.radius*km;
-          add(moon,point,size,false,planet);
+          const satellite=add(moon,toScene(path.position),size,false,planet);
+          satellite.at=delta=>toScene(path.at(delta));
+          satellite.orbitRadius=orbit(moon.a);
         }
       }
       target=state.picked ? entries.find(e=>e.body.id===state.picked && !e.star) :
@@ -157,31 +166,56 @@ window.orbitWorld = (() => {
     return orientation(sum(times(axis,Math.cos(turn)),times(across,Math.sin(turn))));
   }
 
-  function project(world,view,focal,distance,cx,cy,dx=0,dy=0) {
+  // Offset the optical axis for the information panel. Translating the
+  // camera changes parallax, while the principal point shifts every ray.
+  function projection(view,focal,distance,cx,cy,target=[0,0,0],dx=0,dy=0) {
     const {right,down,eye}=basis(view);
-    // The overview camera can initially be off the axis of the selected
-    // planet. Match that same perspective exactly at the start of a flight.
-    const lateral=sum(times(right,dx/focal),times(down,dy/focal));
-    const camera=times(difference(eye,lateral),distance);
-    const visible=[];
-    for (const entry of world.entries) {
-      const offsetDepth=dot(entry.offset,eye);
-      const depth=distance-offsetDepth;
-      if (depth<=Math.max(1e-15,entry.radius*.02)) continue;
-      const k=focal/depth;
-      const x=cx+k*dot(entry.offset,right)+dx*offsetDepth/depth;
-      const y=cy+k*dot(entry.offset,down)+dy*offsetDepth/depth;
-      let phase=1,bearing=0;
-      if (!entry.star) {
-        const light=normalize(difference(world.star.offset,entry.offset));
-        const sight=normalize(difference(camera,entry.offset));
-        phase=clamp(dot(light,sight));
-        const transverse=difference(light,times(sight,phase));
-        bearing=Math.atan2(dot(transverse,down),dot(transverse,right));
-      }
-      visible.push({entry,x,y,r:entry.radius*k,depth,bearing,phase});
+    const a=dot(target,right)-distance*dx/focal;
+    const b=dot(target,down)-distance*dy/focal;
+    const h=dot(target,eye)+distance;
+    const near=Math.max(distance*1e-5,1e-15);
+    const camera=sum(sum(times(right,a),times(down,b)),times(eye,h));
+    const sin=Math.sin(view.tilt),cos=Math.cos(view.tilt);
+
+    function screen(u,v,w) {
+      const depth=h-w;
+      if (depth<=near) return null;
+      const scale=focal/depth;
+      return {x:cx+(u-a)*scale,y:cy+(v-b)*scale,depth,scale,perspective:distance/depth};
     }
-    return visible.sort((a,b)=>b.depth-a.depth);
+    const point=p=>screen(dot(p,right),dot(p,down),dot(p,eye));
+    // Dust and the light band already include the azimuth rotation.
+    const rotated=(x,y,z)=>screen(x,z*sin-y*cos,z*cos+y*sin);
+
+    // Inverse projection to the orbital plane, factored by scan line.
+    function planeRow(y) {
+      const v=(y-cy)/focal;
+      const denominator=sin+v*cos;
+      if (Math.abs(denominator)<1e-12) return null;
+      const z=(b+v*h)/denominator;
+      const depth=h-z*cos;
+      if (depth<=near) return null;
+      return {z,step:depth/focal,x0:a-cx*depth/focal};
+    }
+
+    function bodies(world) {
+      const visible=[];
+      for (const entry of world.entries) {
+        const p=point(entry.point);
+        if (!p || p.depth<=entry.radius*.02) continue;
+        let phase=1,bearing=0;
+        if (!entry.star) {
+          const light=normalize(difference(world.star.point,entry.point));
+          const sight=normalize(difference(camera,entry.point));
+          phase=clamp(dot(light,sight));
+          const transverse=difference(light,times(sight,phase));
+          bearing=Math.atan2(dot(transverse,down),dot(transverse,right));
+        }
+        visible.push({...p,entry,r:entry.radius*p.scale,bearing,phase});
+      }
+      return visible.sort((p,q)=>q.depth-p.depth);
+    }
+    return {view,focal,cx,cy,a,b,h,near,point,rotated,planeRow,bodies};
   }
-  return {position,binaryOrbit,snapshot,pairView,phaseView,project,saturnView};
+  return {snapshot,pairView,phaseView,projection,saturnView};
 })();

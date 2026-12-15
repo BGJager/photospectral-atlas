@@ -42,9 +42,7 @@
               v*sinInc*scale,
               (u*sinNode+v*cosInc*cosNode)*scale];
     }
-    const path = Array.from({length:160}, (_,k) => at(turn * k / 160));
-    path.push(path[0]);
-    return {reference:radial(1),edge:radial(a),at,path};
+    return {reference:radial(1),edge:radial(a),at};
   }
 
   window.JPL_ELEMENTS = elements;
@@ -65,6 +63,8 @@
       E += correction;
       if (Math.abs(correction) < 1e-12) break;
     }
-    return {position:orbit.at(E), path:orbit.path};
+    // Sample relative to the current eccentric anomaly. The track then has
+    // an exact vertex at the body even at very high magnification.
+    return {position:orbit.at(E), at:delta=>orbit.at(E+delta)};
   };
 })();

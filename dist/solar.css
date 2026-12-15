@@ -120,7 +120,6 @@
   .pairControl select { max-width:118px; }
   #planeTools { bottom:43px; }
   #cameraHeight::before { display:none; }
-  #universe.inspecting #viewport { height:clamp(300px,77vw,520px); }
 }
 @media (min-width:821px) and (max-width:1090px) {
   #universe:not(.satellites,.lineup):has(#solarNav:not([hidden])):has(#bioPanel:not(.muted)) #planetInfo {

@@ -5,7 +5,7 @@ window.atlasMotion = (() => {
   function zoomLimit(state,scale) {
     if (state.map) return 2.6;
     if (state.aligned || state.host==='alphaA' || state.host==='alphaB') return 3.35;
-    const selected=state.bodies.find(body=>body.id===state.picked);
+    const selected=state.sceneBodies.find(body=>body.id===state.picked);
     const radius=selected ? scale.bodyRadius(selected) : scale.central;
     const ring=(selected || state.parent)?.id==='saturn';
     const solar=state.host==='sun' && !state.parent;
@@ -19,7 +19,7 @@ window.atlasMotion = (() => {
   // disc gets more travel than a resolved star without requiring hundreds
   // of wheel steps to bridge the AU-to-km scale difference.
   function approachSpan(state,scale,limit) {
-    const selected=state.bodies.find(body=>body.id===state.picked);
+    const selected=state.sceneBodies.find(body=>body.id===state.picked);
     const radius=selected ? scale.bodyRadius(selected) : scale.central;
     const apparent=Math.max(1e-6,limit*radius);
     return Math.min(2.45,.86+.23*Math.max(0,Math.log(.45/apparent)));

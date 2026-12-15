@@ -1,6 +1,6 @@
 // The camera orbits the origin. World x,z lie in the reference plane, y points north.
 'use strict';
-window.createScene = function createScene({state, hosts, systems, selectBody, getIndex, navigate}) {
+window.createScene = function createScene({state, hosts, systems, activateBody, getIndex, navigate}) {
   const space=window.orbitWorld;
   const byId = id => document.getElementById(id);
   const canvas = byId('scene');
@@ -28,7 +28,9 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
   let directFlight=false;
   let entryZoom=1;
   let travelSpan=1;
-  let pose;
+  let lineupPose;
+  let cardMix=0;
+  let holdUntil=0;
   let departing=null;
   let pendingFlight=null;
   let hostAnchor;
@@ -70,7 +72,14 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     const key=[state.map,width,height,ratio,view.azimuth,view.tilt,roll,cx,cy,fov].join(':');
     if (key!==previousSky) {
       previousSky=key;
-      sky.style.transform='translate('+(-2*Math.sin(view.azimuth))+'%,'+(2*Math.sin(view.tilt-.54))+'%) scale(1.08)';
+      // The illustrated Milky Way follows the same shift as the stellar
+      // background. Overscan covers the frame even with the side panel open.
+      const offsetX=cx/width-.5;
+      const offsetY=cy/height-.5;
+      const overscan=1.08+2*Math.max(Math.abs(offsetX),Math.abs(offsetY));
+      const left=100*offsetX-2*Math.sin(view.azimuth);
+      const top=100*offsetY+2*Math.sin(view.tilt-.54);
+      sky.style.transform='translate('+left+'%,'+top+'%) scale('+overscan+')';
       if (dome.width!==canvas.width || dome.height!==canvas.height) {
         dome.width=canvas.width;
         dome.height=canvas.height;
@@ -132,11 +141,14 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     tiltTarget=null;
     follow(false);
     followAmount=0;
+    holdUntil=0;
+    byId('planetInfo').classList.remove('deferCard');
+    cardMix=Number(state.band && !!state.picked);
     camera.zoom=zoomTarget=1;
     destination=null;
     focusTime=focusMix=focusTarget=0;
     directFlight=false;
-    world=pose=aimTarget=null;
+    world=lineupPose=aimTarget=null;
     byId('inspection').hidden=true;
     detailZoom=detailTarget=1;
     byId('universe').style.setProperty('--flight',0);
@@ -187,7 +199,7 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     if (!state.inspecting) {
       focusTarget=focusTime=focusMix=0;
       directFlight=false;
-      world=pose=aimTarget=null;
+      world=lineupPose=aimTarget=null;
       detailZoom=detailTarget=1;
     }
     if (keepDistance && !state.aligned && camera.zoom>1 && !focusMix) {
@@ -249,7 +261,7 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     schedule();
   }
   function prepareFocus(scale,zoom,aim,switching=false) {
-    pose=null;
+    lineupPose=null;
     detailZoom=detailTarget=1;
     entryZoom=zoom;
     travelSpan=window.atlasMotion.approachSpan(state,scale,zoom);
@@ -353,8 +365,17 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     if (Math.abs(Math.log(zoomTarget/camera.zoom))<.002) camera.zoom=zoomTarget;
     detailZoom=geometric(detailZoom,detailTarget,zoomEase);
     if (Math.abs(detailTarget-detailZoom)<.001) detailZoom=detailTarget;
-    slideX*=1-ease;
-    slideY*=1-ease;
+    // A second click should land on the same disc. Wait for the gesture
+    // before easing the overview away from a newly opened information card.
+    if (timestamp>=holdUntil || focusTarget || dragged) {
+      if (holdUntil) byId('planetInfo').classList.remove('deferCard');
+      holdUntil=0;
+      const card=Number(state.band && !!state.picked);
+      cardMix=blend(cardMix,card,ease);
+      if (Math.abs(cardMix-card)<.002) cardMix=card;
+      slideX*=1-ease;
+      slideY*=1-ease;
+    }
     if (Math.hypot(slideX,slideY)<.25) slideX=slideY=0;
     if (state.aligned && camera.zoom<=1) camera.pan=0;
     if (aimTarget) {
@@ -370,8 +391,9 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     openMix=blend(openMix,open,ease);
     if (Math.abs(openMix-open)<.002) openMix=open;
     if (focusTime===1 && focusTarget<1) {
-      // Preserve the direction reached by a free orbit around the subject.
-      Object.assign(camera,detailCamera);
+      // Retrace a paired framing to the original system view. A free orbit
+      // instead carries the observer's chosen direction into the overview.
+      if (!companion.value) Object.assign(camera,detailCamera);
       setCompanion(null);
     }
     if (directFlight) {
@@ -411,8 +433,8 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     compact = window.matchMedia('(max-width: 820px)').matches;
     minimal=byId('universe').classList.contains('minimal');
     const left = compact || minimal || state.aligned ? 0 : Math.min(width*.345,345);
-    const sideCard=!compact && !minimal && state.band && state.picked && !state.parent && !state.aligned;
-    const right=sideCard ? Math.min(width*.32,344) : 0;
+    const right=compact || minimal || state.parent || state.aligned || state.map ?
+      0 : Math.min(width*.32,344)*cardMix;
     const available = width - left - right;
     const top = compact ? 20 : 0;
     const bottom = compact ? 26 : 25;
@@ -440,6 +462,7 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     const host=hosts[state.host];
     const hostRadius=host.radius;
     orbitScale=window.solarAtlas.scaleFor(state,host);
+    if (!state.map) world=space.snapshot(state,hosts,systems,orbitScale);
     starRadius=unit*orbitScale.central;
     const pull=lockStrength();
     if (state.aligned) {
@@ -461,9 +484,8 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
       const {point}=mapPosition(active);
       originX-=(point.x-originX)*pull;
       originY-=(point.y-originY)*pull;
-    } else if (state.picked && !state.map) {
-      const index=planets.findIndex(p=>p.id===state.picked);
-      const target=bodyPosition(planets[index],index);
+    } else if (!state.map && (state.picked || host.binary)) {
+      const target=rotatePoint(...world.target.point);
       const pan=Math.max(pull,followAmount);
       originX-=(target.x-originX)*pan;
       originY-=(target.y-originY)*pan;
@@ -475,7 +497,7 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     }
     originX+=slideX;
     originY+=slideY;
-    focusStar.hidden=state.map || hosts[state.host].binary;
+    focusStar.hidden=state.map || hosts[state.host].binary || focusMix>0;
     focusStar.style.left=originX+'px';
     focusStar.style.top=originY+'px';
     focusStar.style.width=focusStar.style.height=clamp(starRadius*1.65,10,160)+'px';
@@ -527,57 +549,59 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
   let bandKey;
 
 
-  function drawBand(host) {
-    if (state.parent || !state.band || !host.anchor || Math.abs(sinTilt)<.003) return;
-    const {radial,exponent} = orbitScale;
+  function drawBand(host,frame) {
+    if (state.parent || !state.band || !host.anchor) return;
+    const {radial,exponent}=orbitScale;
     const peak=radial(host.anchor*Math.sqrt((getIndex() ?? 1)/state.target));
     const extent=Math.min(2.1,Math.max(peak*4,.018));
-    const textureSize=camera.fast?480:Math.min(1560,Math.max(720,Math.round(2*extent*unit*ratio)));
-    const nextKey = [state.host,peak,exponent,camera.tilt,camera.distance,textureSize].join(':');
+    const {a,b,h,cx,cy,focal,view}=frame;
+    const elevation=b*Math.cos(view.tilt)-h*Math.sin(view.tilt);
+    if (Math.abs(elevation)<frame.near) return;
+    const factor=Math.min(ratio,(view.fast?760:1800)/Math.max(width,height));
+    const cols=Math.ceil(width*factor),rows=Math.ceil(height*factor);
+    const nextKey=[peak,exponent,a,b,h,cx,cy,focal,view.tilt,width,height,cols,rows].join(':');
     if (bandKey!==nextKey) {
-      bandKey = nextKey;
-      ring.width = ring.height = textureSize;
-      const pixels = ringContext.createImageData(textureSize,textureSize);
-      const output = new Uint32Array(pixels.data.buffer);
-      const lookup = new Uint32Array(4096);
-      const rgba = new Uint8ClampedArray(lookup.buffer);
-      for (let i=1; i<lookup.length; i++) {
-        const r = i*extent/lookup.length;
-        const deviation = 2*Math.log2(r/peak)/exponent;
-        const offset = Math.round(Math.abs(deviation)/3.4*1023);
-        if (offset<1024) lookup[i] = colours[offset];
-        // Fade only the far edge of the illustration, outside the green centre.
-        if (r>extent*.72) rgba[i*4+3] *= (extent-r)/(extent*.28);
+      bandKey=nextKey;
+      ring.width=cols;
+      ring.height=rows;
+      const pixels=ringContext.createImageData(cols,rows);
+      const output=new Uint32Array(pixels.data.buffer);
+      const lookup=new Uint32Array(4096);
+      const rgba=new Uint8ClampedArray(lookup.buffer);
+      for (let i=1;i<lookup.length;i++) {
+        const r=i*extent/lookup.length;
+        const deviation=2*Math.log2(r/peak)/exponent;
+        const offset=Math.round(Math.abs(deviation)/3.4*1023);
+        if (offset<1024) lookup[i]=colours[offset];
+        if (r>extent*.72) rgba[i*4+3]*=(extent-r)/(extent*.28);
       }
-      // Intersect each camera ray with the orbit plane. Skip points behind the camera.
-      const step = 2*extent/textureSize;
-      for(let row=0;row<textureSize;row++) {
-        const v = (row+.5)*step-extent;
-        const denominator = sinTilt+v*cosTilt/camera.distance;
-        if (denominator*sinTilt<=0) continue;
-        const z = v/denominator;
-        const stretch = 1-z*cosTilt/camera.distance;
-        for (let col=0; col<textureSize;col++) {
-          const x = ((col+.5)*step-extent)*stretch;
-          const r = Math.sqrt(x*x+z*z);
-          if (r<extent) output[row*textureSize+col] = lookup[Math.floor(r*lookup.length/extent)];
+      // Use exactly the rays that produced the projected bodies. A plane
+      // can cross the eye during the flight, so reject back-facing rays.
+      for (let row=0;row<rows;row++) {
+        const ray=frame.planeRow((row+.5)*height/rows);
+        if (!ray || Math.abs(ray.z)>=extent) continue;
+        const step=ray.step*width/cols;
+        const zz=ray.z*ray.z;
+        let x=ray.x0+.5*step;
+        for (let col=0;col<cols;col++,x+=step) {
+          const r2=x*x+zz;
+          if (r2<extent*extent) output[row*cols+col]=lookup[Math.floor(Math.sqrt(r2)*lookup.length/extent)];
         }
       }
       ringContext.putImageData(pixels,0,0);
     }
-    const half = unit*extent;
     context.save();
     context.globalAlpha*=.65;
-    context.drawImage(ring,-half,-half,2*half,2*half);
+    context.drawImage(ring,0,0,width,height);
     context.restore();
-    if (peak>0) {
-      planeCircle(peak);
-      context.setLineDash([3,5]);
-      context.lineWidth=1.2;
-      context.strokeStyle='#acffda9e';
-      context.stroke();
-      context.setLineDash([]);
-    }
+    const anchor=world.target.point;
+    const start=Math.atan2(anchor[2],anchor[0]);
+    traceOrbit(frame,t=>[peak*Math.cos(t+start),0,peak*Math.sin(t+start)],true);
+    context.setLineDash([3,5]);
+    context.lineWidth=1.2;
+    context.strokeStyle='#acffda9e';
+    context.stroke();
+    context.setLineDash([]);
   }
 
   function lightTint(type) {
@@ -586,13 +610,8 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     if (type==='k'||type==='alphaB') return '255,192,123';
     return '255,220,166';
   }
-  function star(type,x,y,r,main) {
+  function star(type,x,y,r,main,view=camera) {
     if (main && type===hosts[state.host].art) hostAnchor={x,y};
-    if (main && focusMix && !state.picked && type===hosts[state.host].art) {
-      pose={type,x,y,r,phase:1,bearing:0};
-      return;
-    }
-    if (focusMix) return;
     if (x+9*r<0 || x-9*r>width || y+9*r<0 || y-9*r>height) return;
     // Wide optical scatter is tied to apparent size, leaving surface data untouched.
     if (main && r>2 && r<175) {
@@ -614,7 +633,7 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
       context.restore();
     }
     if (main && r<1.5) positionTick(x,y,true);
-    else paintGlobe(context,main && type==='sun'?state.sunLayer:type,x,y,r,camera);
+    else paintGlobe(context,main && type==='sun'?state.sunLayer:type,x,y,r,view);
   }
 
   function marker(id,title,label) {
@@ -622,7 +641,17 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     button.className = 'marker';
     button.setAttribute('aria-label',title);
     button.innerHTML = '<span>'+label+'</span>';
-    button.onclick = () => selectBody(id);
+    button.onclick = event => {
+      if (event.detail && !state.map) holdUntil=performance.now()+400;
+      activateBody(id,event);
+      if (holdUntil && !state.inspecting) {
+        const card=byId('planetInfo');
+        const box=card.getBoundingClientRect();
+        const {clientX:x,clientY:y}=event;
+        // Don't let a newly appearing card intercept the second click.
+        card.classList.toggle('deferCard',x>=box.left && x<=box.right && y>=box.top && y<=box.bottom);
+      }
+    };
     button.addEventListener('pointerenter',()=>{ state.hover=id; schedule(); });
     button.addEventListener('pointerleave',()=>{ state.hover=null; schedule(); });
     overlay.append(button);
@@ -634,14 +663,14 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     const x=state.map ? p.x+offsetX : p.x;
     const y=state.map ? p.y+offsetY : p.y;
     element.style.transform = 'translate3d('+x+'px,'+y+'px,0)';
-    element.style.setProperty('--diameter',Math.max(38,r*2+13)+'px');
+    const small=p.satellite || (p.body?.elements && !p.body.moon);
+    element.style.setProperty('--diameter',Math.max(small?16:38,r*2+(small?7:13))+'px');
     element.style.setProperty('--offsetY',(state.map ? offsetY : offsetY||r+8)+'px');
     element.style.setProperty('--offsetX',offsetX+'px');
     element.classList.toggle('homeStar',state.map && state.host===id);
     element.classList.toggle('selected',id===state.picked || (!state.map && id===state.host));
     element.hidden = p.x<5 || p.x>width-5 || p.y<2 || p.y>height-2;
   }
-  const solarDays=()=>state.parent ? state.days : state.days+2000;
   function positionTick(x,y,central=false) {
     // Locator glyphs are independent of each object's physical radius.
     context.beginPath();
@@ -657,32 +686,17 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
       context.stroke();
     }
   }
-  function bodyPosition(body,index) {
-    const position=space.position(body,index,state,orbitScale.radial);
-    const p=rotatePoint(...position);
-    const radius=Math.hypot(...position);
-    const r=unit*orbitScale.bodyRadius(body)*p.perspective;
-    const distance = Math.sqrt(camera.distance**2 + radius**2 - 2*p.depth*camera.distance);
-    const cosPhase = (radius**2-camera.distance*p.depth)/(radius*distance);
-    return {...p,r,body,cosPhase:body.moon ? .55 : cosPhase};
-  }
-  function drawPlanet(p) {
+  function drawPlanet(p,view=camera) {
     const {body, x, y, r} = p;
-    const bearing = body.moon ? -2.96 : Math.atan2(originY-y,originX-x);
-    if (focusMix && body.id===state.picked) {
-      pose={type:body.art,x,y,r,phase:p.cosPhase,bearing};
-      return;
-    }
-    if (focusMix) return;
     if (x+r*2.4<0 || x-r*2.4>width || y+r*2.4<0 || y-r*2.4>height) {
-      markerNodes.get(body.id).hidden=true;
+      if (!focusMix) markerNodes.get(body.id).hidden=true;
       return;
     }
     if (r<1.5 && !state.aligned) {
       positionTick(x,y);
     } else {
-      const view=body.id==='saturn' && !state.aligned ? space.saturnView(camera) : camera;
-      paintGlobe(context,body.art,x,y,r,view,bearing,p.cosPhase,hosts[state.host].art);
+      const surface=body.id==='saturn' && !state.aligned ? space.saturnView(view) : view;
+      paintGlobe(context,body.art,x,y,r,surface,p.bearing ?? Math.PI,p.phase ?? 0,hosts[state.host].art);
       if (r<3.5 && !state.physical) {
         context.beginPath();
         context.arc(x,y,r+.45,0,tau);
@@ -690,6 +704,11 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
         context.lineWidth=.7;
         context.stroke();
       }
+    }
+    if (focusMix) return;
+    if (p.occluded) {
+      markerNodes.get(body.id).hidden=true;
+      return;
     }
     if (body.id===state.picked || body.id===state.hover) {
       context.beginPath();
@@ -701,7 +720,7 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     const offset=body.id==='saturn'?r*1.7:r;
     const dy=p.above||p.y>height-60 ? -offset-26 : offset+5;
     placeMarker(body.id,p,r,p.labelX,p.labelY ?? dy);
-    markerNodes.get(body.id).classList.toggle('concealed',Boolean(p.concealed));
+    markerNodes.get(body.id).classList.toggle('quiet',Boolean(p.quiet));
   }
   function drawLineup() {
     const host=hosts[state.host];
@@ -709,19 +728,23 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     const gap=unit/(count+.45);
     const largest=Math.max(...host.planets.map(p=>p.radius || 0));
     const maxRadius=Math.min(gap*.21,unit*.025,height*.102*camera.zoom);
-    context.beginPath();
-    context.moveTo(originX,originY);
-    context.lineTo(originX+unit+gap*.1,originY);
-    context.lineWidth=.65;
-    context.strokeStyle='#ffdbad52';
-    context.stroke();
-    star(host.art,originX,originY,starRadius,true);
+    if (!focusMix) {
+      context.beginPath();
+      context.moveTo(originX,originY);
+      context.lineTo(originX+unit+gap*.1,originY);
+      context.lineWidth=.65;
+      context.strokeStyle='#ffdbad52';
+      context.stroke();
+    }
+    if (!focusMix) star(host.art,originX,originY,starRadius,true);
+    else if (!state.picked) lineupPose={x:originX,y:originY,r:starRadius};
     for (const [i,body] of host.planets.entries()) {
       const fraction=body.radius ? body.radius/largest : 1;
       const displayRatio=body.radius ? (body.radius/6371)**.55 : state.host==='epsilon'?2.6:1;
       const r=state.measured ? maxRadius*fraction : unit*.00625*displayRatio;
       const x=originX+unit-gap*(count-1-i);
-      drawPlanet({body,x,y:originY,r,cosPhase:0,above:compact && i%2});
+      if (!focusMix) drawPlanet({body,x,y:originY,r,above:compact && i%2});
+      else if (body.id===state.picked) lineupPose={x,y:originY,r};
       if (!compact && !minimal && gap>78 && !focusMix) {
         context.textAlign='center';
         context.font='11px monospace';
@@ -738,8 +761,14 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
       const gap=p.r*(p.body.id==='saturn'?1.8:1)+14;
       const w=p.body.short.length*6.6+5;
       const offsets=[[0,gap],[0,-gap],[gap+w-8,0],[-gap-w+8,0],[w+5,gap],[-w-5,-gap]];
-      p.concealed=p.depth<0 && Math.hypot(p.x-originX,p.y-originY)+p.r<starRadius;
-      if (p.concealed) continue;
+      const active=p.body.id===state.picked || p.body.id===state.hover;
+      p.occluded=p.depth>camera.distance && Math.hypot(p.x-originX,p.y-originY)+p.r<starRadius;
+      if (p.satellite) {
+        const host=points.find(q=>q.entry===p.entry.parent);
+        if (host && p.depth>host.depth && Math.hypot(p.x-host.x,p.y-host.y)+p.r<host.r) p.occluded=true;
+        if (!active && (camera.zoom<1.4 || p.orbitPixels<85)) p.quiet=true;
+      }
+      if (p.quiet || p.occluded) continue;
       const fit=offsets.find(([dx,dy])=>{
         const x=p.x+dx, y=p.y+dy;
         const clearance=Math.hypot(Math.max(0,Math.abs(x-originX)-w),Math.max(0,Math.abs(y-originY)-10));
@@ -747,7 +776,7 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
           clearance>starRadius+2 && occupied.every(b=>Math.abs(x-b.x)>w+b.w || Math.abs(y-b.y)>10+b.h);
       });
       if (!fit && p.body.id!==state.picked && p.body.id!==state.hover) {
-        p.concealed=true;
+        p.quiet=true;
         continue;
       }
       const [dx,dy]=fit || offsets[0];
@@ -756,95 +785,94 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
       p.labelY=dy-10;
     }
   }
-  function drawSystem() {
-    const host = hosts[state.host];
-    context.save();
-    moveToPlane();
-    drawBand(host);
-    if (state.host==='sun' && !state.parent && state.belts) {
-      const localProjection=(x,y,z)=>{
-        const p=project(x,y,z);
-        return {x:p.x-originX,y:p.y-originY,perspective:p.perspective};
-      };
-      window.solarAtlas.dust(context,state.range==='outer',state.days,orbitScale,
-        localProjection,camera.azimuth,compact);
-    }
-    for (const body of state.bodies) {
-      const selected = body.id===state.picked || body.id===state.hover;
-      if (state.host==='sun') {
-        const {path}=window.solarOrbit(body,solarDays(),orbitScale.radial);
-        context.beginPath();
-        // The canvas is already translated and rolled into the orbital plane.
-        const ca=Math.cos(camera.azimuth),sa=Math.sin(camera.azimuth);
-        for (const [x,y,z] of path) {
-          const depthAxis=sa*x+ca*z;
-          const depth=depthAxis*cosTilt+y*sinTilt;
-          const size=unit*camera.distance/(camera.distance-depth);
-          context.lineTo((ca*x-sa*z)*size,(depthAxis*sinTilt-y*cosTilt)*size);
+  // Keep the exact instantaneous position at t=0 and increase sampling
+  // there on approach. Never bridge the part of an orbit behind the eye.
+  function traceOrbit(frame,at,detail) {
+    const count=detail?210:80;
+    const margin=8;
+    let previous=null;
+    context.beginPath();
+    for (let i=-count;i<=count;i++) {
+      const u=i/count;
+      const delta=Math.PI*(detail ? u*Math.abs(u)*(2-Math.abs(u)) : u);
+      const p=frame.point(at(delta));
+      if (p && previous) {
+        // Clip long segments before stroking dashed tracks at AU-to-km zoom.
+        const dx=p.x-previous.x,dy=p.y-previous.y;
+        let first=0,last=1;
+        if (dx) {
+          const lo=(-margin-previous.x)/dx,hi=(width+margin-previous.x)/dx;
+          first=Math.max(first,Math.min(lo,hi));
+          last=Math.min(last,Math.max(lo,hi));
         }
-      } else planeCircle(orbitScale.radial(body.a));
-      const projectedHeight=unit*(sinTilt || .0001);
-      const stroke=context.createLinearGradient(0,-projectedHeight,0,projectedHeight);
-      stroke.addColorStop(0,'#c4c7d433');
-      stroke.addColorStop(.6,'#d7d6d46e');
-      stroke.addColorStop(1,'#f5e9da9b');
-      context.lineWidth=selected ? 1.17 : .78;
-      context.strokeStyle=selected ? '#ffdd92d9' : stroke;
-      if (body.elements && !body.moon) {
-        if (!selected) context.strokeStyle=state.range==='outer'?'#99c5d782':'#dfbd8a94';
-        context.setLineDash([3,4]);
-      }
-      context.stroke();
-      context.setLineDash([]);
+        if (dy) {
+          const lo=(-margin-previous.y)/dy,hi=(height+margin-previous.y)/dy;
+          first=Math.max(first,Math.min(lo,hi));
+          last=Math.min(last,Math.max(lo,hi));
+        }
+        if (first<=last) {
+          if (first>0) context.moveTo(previous.x+first*dx,previous.y+first*dy);
+          context.lineTo(previous.x+last*dx,previous.y+last*dy);
+        }
+      } else if (p) context.moveTo(p.x,p.y);
+      previous=p;
     }
-    context.restore();
-    const points = state.bodies.map(bodyPosition).sort((a,b)=>a.depth-b.depth);
-    if (!focusMix) arrangeLabels(points);
-    const tracked = followAmount && !state.physical ? points.find(p=>p.body.id===state.picked) : null;
-    for (const p of points) if (p!==tracked && p.depth<0) drawPlanet(p);
-    if (!state.parent) star(host.art,originX,originY,starRadius,true);
-    else {
-      const type=state.parent.art;
-      hostAnchor={x:originX,y:originY};
-      if (focusMix && !state.picked) pose={type,x:originX,y:originY,r:starRadius,bearing:-2.96,phase:.55};
-      else if (!focusMix) paintGlobe(context,type,originX,originY,starRadius,camera,-2.96,.55);
-    }
-    for (const p of points) if (p!==tracked && p.depth>=0) drawPlanet(p);
-    if (tracked) drawPlanet(tracked);
   }
 
-  // The two barycentric ellipses share an eccentric anomaly. The camera and
-  // initial mean anomaly here are chosen for display, independent of epoch.
-  function drawBinary() {
-    const at=space.binaryOrbit(state.days);
-    const positions=[];
-    const component=(id,t)=>rotatePoint(...at(id,t));
-    const anchor=component(state.host);
-    originX-=(anchor.x-originX)*lockStrength();
-    originY-=(anchor.y-originY)*lockStrength();
-    for (const id of ['alphaA','alphaB']) {
-      const point=t=>component(id,t);
-      context.beginPath();
-      for(let n=0;n<=240;n++) {
-        const p=point(tau*n/240);
-        context.lineTo(p.x,p.y);
+  function drawTracks(frame) {
+    const host=hosts[state.host];
+    context.save();
+    context.globalAlpha*=1-focusMix;
+    drawBand(host,frame);
+    if (state.host==='sun' && !state.parent && state.belts) {
+      window.solarAtlas.dust(context,state.range==='outer',state.days,orbitScale,
+        frame.rotated,frame.view.azimuth,compact);
+    }
+    const stroke=context.createLinearGradient(0,0,0,height);
+    stroke.addColorStop(0,'#c4c7d433');
+    stroke.addColorStop(.6,'#d7d6d46e');
+    stroke.addColorStop(1,'#f5e9da9b');
+    // A planet can be behind the observer while a segment of its orbit
+    // is still in view. Draw the path independently of the visible discs.
+    for (const entry of world.entries) {
+      const {body}=entry;
+      if (!entry.at || (!host.binary && !state.sceneBodies.includes(body))) continue;
+      const active=entry===world.target || body.id===state.hover;
+      const related=entry.parent===world.target || entry.parent?.body.id===state.hover;
+      context.save();
+      context.lineWidth=active ? 1.17 : .78;
+      context.strokeStyle=active ? '#ffdd92d9' : stroke;
+      if (host.binary) {
+        context.strokeStyle=active?'#ffce83cd':'#c1ddf79e';
+        context.lineWidth=active?1.5:1;
+      } else if (body.moon && !state.parent && !active) {
+        const size=frame.point(entry.parent.point)?.scale || 0;
+        const strength=smooth(clamp((entry.orbitRadius*size-10)/46,0,1));
+        context.globalAlpha*=strength*(related ? .66 : .30);
+        context.strokeStyle='#b9d7ef';
+        context.lineWidth=.7;
+      } else if (body.elements && !body.moon) {
+        if (!active) context.strokeStyle=state.range==='outer'?'#99c5d782':'#dfbd8a94';
+        context.setLineDash([3,4]);
       }
-      context.strokeStyle=id===state.host?'#ffce83cd':'#c1ddf79e';
-      context.lineWidth=id===state.host?1.5:1;
-      context.stroke();
-      positions.push({...point(),id});
+      if (context.globalAlpha>.003) {
+        traceOrbit(frame,entry.at,active || camera.zoom>5);
+        context.stroke();
+      }
+      context.restore();
     }
-    context.fillStyle='#ffecc3';
-    context.fillRect(originX-6,originY-.7,12,1.4);
-    context.fillRect(originX-.7,originY-6,1.4,12);
-    context.textAlign='center';
-    context.font='12px sans-serif';
-    context.fillText('质心',originX,originY+24);
-    for(const p of positions.sort((a,b)=>a.depth-b.depth)) {
-      const r=unit*.102*hosts[p.id].radius*p.perspective;
-      star(hosts[p.id].art,p.x,p.y,r,true);
-      placeMarker(p.id,p,r,0,p.y>height-r-64?-r-32:r+8);
+    if (host.binary) {
+      const center=frame.point([0,0,0]);
+      if (center) {
+        context.fillStyle='#ffecc3';
+        context.fillRect(center.x-6,center.y-.7,12,1.4);
+        context.fillRect(center.x-.7,center.y-6,1.4,12);
+        context.textAlign='center';
+        context.font='12px sans-serif';
+        context.fillText('质心',center.x,center.y+24);
+      }
     }
+    context.restore();
   }
 
   // Positions use catalog RA and Dec with an explicit radial compression to
@@ -1035,9 +1063,9 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     }
     context.restore();
   }
-  function frameLens() {
-    const moved=world.days!==state.days;
-    if (moved) world=space.snapshot(state,hosts,systems,orbitScale);
+  function frameLens(moved) {
+    const overview=space.projection(camera,camera.distance*unit,camera.distance,originX,originY);
+    if (!focusMix) return overview;
     const cx=width*(compact ? .5 : blend(width<=1110 ? .285 :.341,.5,openMix));
     const cy=height*(compact ? .556 : .523);
     const ring=world.target.body.art==='saturn';
@@ -1074,59 +1102,71 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
       fast:camera.fast || !!aimTarget || (state.playing && (!world.target.star || companion.value!=='')) ||
         (openMix>0 && openMix<1), dpr:ratio
     };
-    drawSky(view,blend(width/2,cx,t),blend(height/2,cy,t),blend(Math.max(width,height)*.68,focal,t));
-    lens.view=view;
+    // Dolly through the shared scene. At departure both the lateral offset
+    // and optical depth reconstruct the original camera exactly, including
+    // targets in front of or behind the orbital plane's origin.
+    const point=world.target.point;
+    const start=state.aligned ? lineupPose : overview.point(point);
+    const depth=state.aligned ? overview.focal*radius/start.r : start.depth;
+    const dx=(start.x-originX)*(1-t);
+    const dy=(start.y-originY)*(1-t);
+    const focusDistance=geometric(depth,distance/detailZoom,t);
+    const field=geometric(overview.focal,focal,t);
+    return space.projection(view,field,focusDistance,blend(originX,cx,t),blend(originY,cy,t),point,dx,dy);
   }
 
-  function closeup() {
-    if (!pose) return;
-    const {view,limit,cx,cy,focal,radius}=lens;
-    const t=focusMix;
-    const x=blend(pose.x,cx,t), y=blend(pose.y,cy,t);
-    // Interpolate angular magnification, not pixel radius. Small objects
-    // start as their locator and resolve into discs at the same position.
-    const startRadius=pose.r || radius*unit;
-    const endRadius=limit*detailZoom;
-    const growth=1+clamp(Math.log(endRadius/startRadius)/10,0,1);
-    const progress=1-(1-t)**growth;
-    const r=geometric(startRadius,endRadius,progress);
-    const f=geometric(camera.distance*unit,focal,t);
-    const distance=f*radius/r;
-    const dx=(pose.x-originX)*(1-t), dy=(pose.y-originY)*(1-t);
-    const points=space.project(world,view,f,distance,x,y,dx,dy);
-    const labels=[];
+  function drawWorld(frame) {
+    const {view}=frame;
+    const binary=hosts[state.host].binary;
     const chosen=companion.value===''?null:world.companions[Number(companion.value)];
-    const targetDisc={x,y,r};
+    const points=frame.bodies(world);
+    const labels=[];
     const rightEdge=!compact && !byId('bodyPanel').hidden ? width*(width<=1110 ? .55 :.603) : width;
+    const target=points.find(p=>p.entry===world.target);
+    // An unmeasured exoplanet has a locator in the physical overview. Its
+    // illustrative inspection disc uses a display radius only during flight.
+    if (focusMix && !world.target.radius) target.r=lens.radius*target.scale;
     for (const p of points) {
-      const {entry,phase}=p;
-      const selected=entry===world.target;
-      if (selected) {
-        p.r=r;
-        if (state.inspecting && world.light) {
-          const angle=Math.round(Math.acos(phase)*180/Math.PI);
-          byId('phase').value=angle;
-          byId('phaseReadout').textContent=angle+'°';
-        }
+      const {entry}=p;
+      p.body=entry.body;
+      p.extra=entry.star ? !!state.parent : p.body!==state.parent && !state.sceneBodies.includes(p.body);
+      p.satellite=p.body.moon && !state.parent;
+      p.orbitPixels=(entry.orbitRadius || 0)*p.scale;
+      p.opacity=p.extra || (state.aligned && p!==target) ? focusMix : 1;
+      if (p.satellite && p!==target && entry!==chosen) {
+        p.opacity*=smooth(clamp((p.orbitPixels-3)/9,0,1));
       }
-      const extent=p.r*(entry.star ? 6 : entry.body.art==='saturn' ? 2.4 : 1.1)+4;
-      if (p.x+extent<0 || p.x-extent>width || p.y+extent<0 || p.y-extent>height) continue;
-      const art=entry.body.art==='sun'?state.sunLayer:entry.body.art;
-      const extra=!entry.star && !state.bodies.includes(entry.body) && entry.body!==state.parent;
-      context.globalAlpha=selected ? 1 : (extra || state.aligned ? t : 1);
-      if (p.r<1.5) {
-        if (entry.body.moon && entry!==chosen && entry.parent!==world.target && entry.parent!==world.target.parent) continue;
-        positionTick(p.x,p.y,entry.star);
+    }
+    if (focusMix<1 && !state.aligned) drawTracks(frame);
+    if (!focusMix && !binary) {
+      const planets=points.filter(p=>p.opacity && !p.entry.star && p.body!==state.parent);
+      arrangeLabels(planets.sort((a,b)=>Number(!!a.satellite)-Number(!!b.satellite)));
+    }
+    if (state.inspecting && world.light) {
+      const angle=Math.round(Math.acos(target.phase)*180/Math.PI);
+      byId('phase').value=angle;
+      byId('phaseReadout').textContent=angle+'°';
+    }
+    for (const p of points) {
+      const {entry,body,x,y,r}=p;
+      if (!p.opacity) {
+        if (p.satellite && !p.extra) markerNodes.get(body.id).hidden=true;
+        continue;
+      }
+      context.globalAlpha=p.opacity;
+      if (entry.star) {
+        star(body.art,x,y,r,true,view);
+        if (binary && !focusMix) placeMarker(body.art,p,r,0,y>height-r-64?-r-32:r+8);
+      } else if (body===state.parent) {
+        hostAnchor={x,y};
+        paintGlobe(context,body.art,x,y,r,view,p.bearing,p.phase);
       } else {
-        const bearing=selected ? pose.bearing+t*deltaAngle(pose.bearing,p.bearing) : p.bearing;
-        const surface=art==='saturn' ? space.saturnView(view) : view;
-        const illumination=selected ? blend(pose.phase,phase,t) : phase;
-        paintGlobe(context,art,p.x,p.y,p.r,surface,bearing,illumination,hosts[state.host].art);
+        drawPlanet(p,view);
       }
-      if (!selected && t>.95 && p.x>0 && p.x<rightEdge && p.y>0 && p.y<height) labels.push(p);
+      if (p!==target && focusMix>.95 && x>0 && x<rightEdge && y>0 && y<height) labels.push(p);
     }
     context.globalAlpha=1;
-    labelNeighbours(labels,chosen,targetDisc,rightEdge,points);
+    if (labels.length) labelNeighbours(labels,chosen,target,rightEdge,points);
   }
   function labelNeighbours(labels,chosen,target,rightEdge,points) {
     const occupied=[target];
@@ -1183,23 +1223,27 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     followAmount=clamp(followAmount+(state.following?step:-step),0,1);
     if (!state.picked) followAmount=0;
     advance(timestamp);
+    const moved=world?.days!==state.days;
     setupViewport();
     context.setTransform(ratio,0,0,ratio,0,0);
     context.clearRect(0,0,width,height);
-    if (focusMix) frameLens();
-    else drawSky();
-    if (focusMix<1 || !pose) {
-      context.save();
-      context.globalAlpha=1-focusMix;
-      if (state.map) drawMap();
-      else if (state.aligned) drawLineup();
-      else if (hosts[state.host].binary) drawBinary();
-      else drawSystem();
-      context.restore();
+    if (state.map) {
+      drawSky();
+      drawMap();
+    } else {
+      if (state.aligned && focusMix) drawLineup();
+      const frame=frameLens(moved);
+      // The distant sky turns with the same camera. Only the composition
+      // offset moves its centre; translating towards a planet has no parallax
+      // at stellar distances.
+      if (focusMix) {
+        drawSky(frame.view,blend(width/2,lens.cx,focusMix),blend(height/2,lens.cy,focusMix),
+          blend(Math.max(width,height)*.68,lens.focal,focusMix));
+      } else drawSky();
+      if (state.aligned && !focusMix) drawLineup();
+      else drawWorld(frame);
     }
     if (pendingFlight) startFlight();
-    if (focusMix>0) closeup();
-    else pose=null;
     byId('farther').disabled=state.map && camera.zoom<=.5;
     byId('axis').setAttribute('aria-pressed',camera.tilt===Math.PI/2);
     if (!byId('planeTools').hidden) {
@@ -1224,7 +1268,8 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
       navigate(next,true);
       return;
     }
-    if (state.playing || inertia.moving || slideX || slideY || detailZoom!==detailTarget || aimTarget || (openMix>0 && openMix<1) || tiltTarget!==null || camera.zoom!==zoomTarget || (followAmount>0 && followAmount<1)
+    if (state.playing || inertia.moving || holdUntil || cardMix!==Number(state.band && !!state.picked) ||
+        slideX || slideY || detailZoom!==detailTarget || aimTarget || (openMix>0 && openMix<1) || tiltTarget!==null || camera.zoom!==zoomTarget || (followAmount>0 && followAmount<1)
         || focusTime!==focusTarget) schedule();
     else lastMotion=0;
   }
@@ -1246,7 +1291,7 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     } else if (hosts[state.host].binary) {
       for (const id of ['alphaA','alphaB']) marker(id,'选择'+hosts[id].name,hosts[id].short);
     } else {
-      for(const planet of state.bodies) {
+      for(const planet of state.sceneBodies) {
         marker(planet.id,'查看'+planet.name,planet.short);
       }
     }

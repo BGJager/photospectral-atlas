@@ -115,7 +115,7 @@ window.solarAtlas = (() => {
       if (!rows) continue;
       const moons=rows.map(([id,name,a,period,radius,e,i],index)=>{
         const phase=parent.id==='earth' ? 330 : (211+index*137.508)%360;
-        return {id,name,short:name,art:id,a,period,radius,moon:true,kind:parent.name+' · 天然卫星',
+        return {id,name,short:name,art:id,a,period,radius,moon:true,parentId:parent.id,parentName:parent.name,kind:parent.name+' · 天然卫星',
           elements:{e,i,node:0,peri:0,L:phase},refs:[moonReferences[parent.id],satelliteRadii]};
       });
       systems[parent.id]={parent,moons};
@@ -156,6 +156,10 @@ window.solarAtlas = (() => {
         const relative=body.radius/centralRadius;
         return Math.min(relative**.65*.11,central*.52);
       }
+      if (body.moon) {
+        const parent=state.field.bodies.find(p=>p.id===body.parentId);
+        if (parent) return body.radius*bodyRadius(parent)/parent.radius;
+      }
       const relative=body.radius ? (body.radius/6371)**.66 : state.host==='epsilon'?2.6:1;
       const factor=solar && state.range==='inner' ? .008 : solar ? .0047 : .009;
       return Math.min(factor,.053*radial(first))*relative;
@@ -195,7 +199,8 @@ window.solarAtlas = (() => {
       const u=radius*Math.cos(angle), v=radius*Math.sin(angle);
       const c=Math.cos(azimuth+p.node), s=Math.sin(azimuth+p.node);
       const pos=project(u*c-v*p.cos*s, v*p.sin, u*s+v*p.cos*c);
-      const size=p.size*pos.perspective;
+      if (!pos) continue;
+      const size=p.size*Math.min(pos.perspective,2.4);
       ctx.globalAlpha=strength*p.alpha;
       ctx.fillRect(pos.x-size/2,pos.y-size/2,size,size);
     }
