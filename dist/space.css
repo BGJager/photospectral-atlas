@@ -1,0 +1,348 @@
+/* Immersive system view */
+:root { --sea: #81eac1; --hud: clamp(24px,4.3vw,86px); }
+.mast { width: calc(100% - 2*var(--hud)); max-width: 1820px; }
+nav { gap: clamp(19px, 3vw, 54px); }
+.inSpace header { background: #040609; }
+#universe {
+  overflow:clip;
+  --deck: 92px;
+  --panelWidth: 310px;
+  height: max(724px, calc(100svh - var(--head) - 1px));
+  position: relative;
+  padding: 0;
+  background: #040710;
+}
+#universe.noClock { --deck: 0px; }
+#universe button svg, .panelTitle svg {
+  fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  width: 19px; height: 19px; flex-shrink:0;
+}
+#spaceSky, #viewport, #scene, #markers { position: absolute; width: 100%; height: 100%; inset: 0; }
+#spaceSky { pointer-events:none; background:#020409 url("art/deep.webp") center/cover; }
+#viewport { height: calc(100% - var(--deck)); }
+#viewport::before {
+  content:""; position:absolute; inset:0;
+  background: linear-gradient(90deg,#03050ac9,#03050a33 31%,transparent 60%),linear-gradient(0deg,#030710ab,transparent 20%);
+}
+#scene { display:block; outline-offset:-4px; touch-action:none; cursor:grab; }
+#scene.turning { cursor:grabbing; }
+#starDetail { position:absolute; border-radius:50%; transform:translate(-50%,-50%); cursor:zoom-in; }
+#starDetail:hover { box-shadow:0 0 40px #ffbc6429; }
+#markers { pointer-events:none; overflow:hidden; }
+.marker {
+  position:absolute; pointer-events:auto; left:0; top:0;
+  width:var(--diameter); height:var(--diameter);
+  margin-left:calc(-.5 * var(--diameter)); margin-top:calc(-.5 * var(--diameter));
+  border-radius:50%; color:#e9edf5; font: 500 15px/1.3 Arial,"PingFang SC",sans-serif;
+}
+.marker span {
+  position:absolute; top:calc(50% + var(--offsetY)); left:calc(50% + var(--offsetX)); transform:translateX(-50%);
+  text-shadow:0 1px 4px #020509,0 0 6px #020509,0 0 9px #020509; padding:2px 6px; white-space:nowrap;
+}
+#universe .marker.selected { color:var(--accent); z-index:3; }
+.marker.selected span { background:#14161dd9; border:1px solid #ebc27a88; border-radius:6px; }
+.marker:hover,.marker:focus-visible{ z-index:4; color:var(--accent); }
+#coordinateTools { position:absolute; right:var(--hud); top:50%; transform:translateY(-50%); display:grid; gap:10px; }
+#coordinateTools button, #scaleBox, .groupZoom {
+  color:#d1dae8; border:1px solid #a4c3eb35;
+  background:#0d1522c4; border-radius:12px; backdrop-filter:blur(12px);
+}
+#coordinateTools button { width:42px; height:42px; }
+#coordinateTools button:hover,#coordinateTools button[aria-pressed=true] { background:#243346; color:var(--accent); }
+#coordinateTools button:disabled { opacity:.4; }
+.groupZoom { display:grid; justify-items:center; overflow:hidden; }
+#coordinateTools .groupZoom button { width:40px; border:0; border-radius:0; background:none; }
+#coordinateTools .groupZoom button+button { border-top:1px solid var(--hairline); }
+#scaleBox {
+  position:absolute; right:var(--hud); top:32px; padding:0 7px 0 4px;
+  display:flex; align-items:center; gap:0; color:#c6d0df; font-size:13px; border-radius:20px;
+}
+#scaleBox button { height:36px; padding:0 8px; }
+#scaleBox #mapHelp { padding:0 4px; }
+#scaleBox #mapHelp svg { width:16px; height:16px; }
+#gesture {
+  color:#a9b5c9; position:absolute; bottom:20px; left:60%; transform:translateX(-50%);
+  text-align:center; white-space:nowrap; font-size:13px; letter-spacing:.06em; text-shadow:0 2px 4px #000;
+  pointer-events:none;
+}
+.systemHead { position:absolute; top:clamp(27px,4.5vh,64px); left:var(--hud); pointer-events:none; }
+.systemHead button { pointer-events:auto; }
+#backMap { color:var(--accent); gap:8px; height:29px; font-size:14px; }
+#backMap:hover { color:#fff6e2; }
+#backMap::before { content:""; display:block; width:7px; height:7px; transform:rotate(45deg); border-left:1.4px solid; border-bottom:1.4px solid; }
+.systemHead h1 { font:600 clamp(38px,3.55vw,65px)/1.2 "Helvetica Neue",Arial,"PingFang SC",sans-serif; margin:12px 0 8px; letter-spacing:-.025em; }
+#systems { gap:14px; font:inherit; letter-spacing:inherit; }
+#systems svg { color:#b5c4da; height:22px; width:22px; }
+#factsLine { font-size:15px; color:#c0cada; word-spacing:2px; }
+#factsLine strong { margin-left:10px; color:var(--accent); font-size:13px; font-weight:500; word-spacing:0; }
+#quickHost { display:flex; gap:7px; margin-top:20px; align-items:center; }
+#quickHost button {
+  background:#0c111bbb; border:1px solid #a7bad431; color:#c0cadd; padding:0 11px 0 3px;
+  border-radius:22px; height:39px; gap:3px; font-size:13px;
+}
+#quickHost button:hover { color:white; border-color:#b7c2d26e; }
+#quickHost button[aria-pressed=true] { background:#ffc55e0e; border-color:#ffd28c98; color:var(--accent); }
+#quickHost canvas { width:33px; height:33px; }
+.glass {
+  border:1px solid #9bb4d640;
+  background:linear-gradient(125deg,#121822d9,#070a11df);
+  border-radius:18px;
+  backdrop-filter:blur(20px);
+  box-shadow:0 16px 55px #0002;
+}
+#bioPanel,#mapList,#infoCard {
+  position:absolute; left:var(--hud); width:var(--panelWidth); bottom:calc(var(--deck) + clamp(22px,4.2vh,55px));
+  padding:21px;
+}
+.row,.panelTitle h2,.rampLabels,.statePicker,#life button,.hostMenu button,#mapList button,
+#planetInfo dl>div,.planetHeading,#simulation,#clock,#planetStrip,.traceKey {
+  display:flex; align-items:center;
+}
+.panelTitle { justify-content:start; gap:6px; }
+.panelTitle h2 { font-size:18px; gap:9px; letter-spacing:.03em; }
+#bioPanel .panelTitle h2 svg { color:var(--sea); width:22px; height:22px; }
+#learn { width:26px; height:27px; color:var(--muted); }
+#learn:hover { color:var(--sea); }
+#universe #learn svg { width:17px; height:17px; }
+#bandToggle {
+  background:#454d59; height:22px; width:38px; margin-left:auto;
+  padding:3px; border-radius:20px; justify-content:flex-start;
+}
+#bandToggle::after { content:""; width:16px; height:16px; border-radius:50%; background:white; transition:transform .2s; }
+#bandToggle[aria-checked=true] { background:#61d9ac; }
+#bandToggle[aria-checked=true]::after { transform:translateX(16px); background:#091c1a; }
+#bioPanel.muted .bandBody { display:none; }
+#offText,#infoCard p { color:var(--muted); margin-top:14px; font-size:14px; }
+.bioHint { font-size:13px; color:#abb7c8; margin:4px 0 14px; }
+#shapeIndex { color:var(--sea); font:13px var(--mono); }
+#life { display:grid; gap:5px; }
+#life button {
+  width:100%; padding:7px 10px 7px 7px; gap:11px; font-size:14px;
+  border:1px solid transparent; border-radius:11px; text-align:left; justify-content:start; color:#e6ebf4;
+}
+#life img { width:39px; height:39px; }
+#life strong { font-size:14px; font-weight:550; letter-spacing:.025em; }
+#life em { font:italic 13px/1.35 Georgia,serif; color:#abb7c8; display:block; }
+#life i { margin-left:auto; width:14px; height:14px; border-radius:50%; border:1px solid #8b9bae8c; }
+#life button:hover { background:#ffffff09; }
+#life button[aria-pressed=true] { background:#6ae2bc13; border-color:#77d9b687; color:#9cf2d3; }
+#life button[aria-pressed=true] i { background:radial-gradient(circle,var(--sea) 40%,transparent 45%); border-color:var(--sea); }
+.statePicker { margin:15px 0 19px; color:#b8c3d3; font-size:13px; justify-content:space-between; }
+.statePicker .switch { border:1px solid var(--hairline); }
+.statePicker .switch button { font-size:12px; padding:4px 10px; }
+.statePicker button[aria-pressed=true] { background:#253a3e; color:#98efd0; }
+.ramp {
+  height:6px; border-radius:7px;
+  background:linear-gradient(90deg,#f16a54,#e6c856 24%,#72e9a4 45%,#67edbb 53%,#e5d45f 76%,#f06959);
+}
+.rampLabels { color:#adbacb; font-size:12px; justify-content:space-between; margin:7px 0 13px; }
+.rampLabels span:nth-child(2) { color:#9ddcc4; }
+#understand { width:100%; color:#c5d1df; font-size:13px; border-top:1px solid var(--hairline); padding-top:12px; justify-content:space-between; }
+#understand:hover { color:var(--sea); }
+#infoCard button,#orbitSource { color:var(--accent); margin-top:12px; font-size:14px; }
+#mapList { padding:12px; }
+#mapList button,.hostMenu button { width:100%; justify-content:start; gap:9px; height:49px; padding:0 9px; border-radius:11px; }
+#mapList button:hover,.hostMenu button:hover { background:#ffffff0b; }
+#mapList canvas,.hostMenu canvas { width:41px; height:41px; }
+#mapList small,.hostMenu small { margin-left:auto; font:12px var(--mono); color:#acb8cb; }
+.starMap .marker {
+  width:max-content; height:auto; margin:0; translate:-50% -50%; border-radius:6px;
+}
+.starMap .marker::before {
+  position:absolute; content:""; width:24px; height:24px;
+  top:calc(50% - var(--offsetY) - 12px); left:calc(50% - var(--offsetX) - 12px);
+}
+.starMap .marker span {
+  position:static; transform:none; padding:4px 6px;
+  background:#08101dba; color:#e8eef9; border-radius:6px; font-size:14px;
+}
+.starMap .marker:hover span { color:var(--accent); }
+.hostMenu { padding-bottom:12px; }
+#planetInfo { position:absolute; top:88px; right:var(--hud); width:270px; padding:17px 20px; }
+#closePlanet { position:absolute; right:12px; top:11px; color:var(--muted); width:28px; height:28px; }
+.planetHeading { gap:10px; margin-bottom:16px; }
+.planetHeading small { font-size:12px; color:var(--accent); }
+.planetHeading img { width:57px; height:57px; }
+.planetHeading h2 { font-size:18px; letter-spacing:.01em; }
+#planetInfo dl { border-top:1px solid var(--hairline); padding-top:8px; }
+#planetInfo dl>div { justify-content:space-between; margin-top:6px; }
+#planetInfo dd { font:14px/1.5 var(--mono); margin:0; }
+.bodyActions { justify-content:space-between; }
+#bodyPortrait,#follow { margin-top:12px; color:#e4ebf8; font-size:14px; gap:6px; }
+#follow[aria-pressed=true],#follow:hover { color:var(--sea); }
+#universe .bodyActions svg { width:15px; height:15px; }
+#bodyPortrait:hover,#orbitSource:hover { color:#fff9e9; }
+#details:has(.portrait) { background:linear-gradient(#03060b33,#03060ba8),url("art/deep.webp") center/cover; }
+#details:has(.portrait) .dialogHead { background:#04070cc7; backdrop-filter:blur(12px); }
+.portrait { text-align:center; }
+#portraitArt { display:block; width:min(96%,47vh); aspect-ratio:1; margin:auto; }
+img#portraitArt { filter:drop-shadow(0 0 42px #ff682b80); }
+.portrait label { display:block; color:#e2e7ef; }
+.portrait input { width:min(86%,335px); accent-color:var(--accent); margin:9px 0 13px; }
+.portrait output { color:var(--accent); font:15px var(--mono); }
+#portraitStrip { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:14px; }
+#portraitStrip button { width:42px; height:42px; border:1px solid transparent; border-radius:50%; }
+#portraitStrip img { width:35px; height:35px; }
+#portraitStrip button[aria-pressed="true"],#portraitStrip button:hover { border-color:var(--accent); }
+#simulation {
+  position:absolute; bottom:0; width:100%; height:var(--deck); gap:15px;
+  padding:0 var(--hud); border-top:1px solid var(--hairline);
+  background:#05080cdb; backdrop-filter:blur(20px); justify-content:space-between;
+}
+#scrub {
+  appearance:none; position:absolute; touch-action:pan-y; height:16px; cursor:ew-resize;
+  top:-8px; margin:0; left:var(--hud); width:calc(100% - 2 * var(--hud)); background:transparent;
+}
+#scrub::-webkit-slider-runnable-track { height:2px; background:#ebcd9242; }
+#scrub::-webkit-slider-thumb {
+  appearance:none; margin-top:-4px; width:10px; height:10px; border-radius:50%;
+  background:var(--accent); box-shadow:0 0 8px #ffd8897d;
+}
+#scrub::-moz-range-track { height:2px; background:#ebcd9242; }
+#scrub::-moz-range-thumb { background:var(--accent); width:10px; height:10px; border:0; border-radius:50%; }
+#scrub:hover::-webkit-slider-runnable-track { background:#ebcd9299; }
+#clock { flex-shrink:0; gap:15px; }
+#run { background:var(--accent); color:#201916; width:42px; height:42px; border-radius:50%; }
+#run:hover { background:#ffe4b0; }
+#elapsed { font:14px var(--mono); display:block; }
+#clock>div { min-width:80px; }
+#rate { margin-top:3px; color:#abb8ca; font:13px sans-serif; }
+#rate::after { content:""; width:5px; height:5px; border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg); }
+#rewind { color:var(--muted); }
+#planetStrip { justify-content:safe center; gap:clamp(6px,1.1vw,20px); overflow-x:auto; scrollbar-width:thin; }
+#planetStrip button {
+  padding:5px; border-radius:12px; min-width:51px; gap:3px;
+  border:1px solid transparent; flex-direction:column; color:#c4ccdb;
+  line-height:1.3; font-size:14px;
+}
+#planetStrip button:hover { background:#ffffff0d; }
+#planetStrip button[aria-pressed=true] { color:var(--accent); background:#ffc85a0b; border-color:#ffc85a77; }
+#planetStrip button img { width:32px; height:32px; }
+#stripInfo { color:#a4b1c5; font-size:13px; gap:8px; }
+#stripInfo svg { width:16px!important; }
+#stripInfo:hover,#rate:hover,#rewind:hover { color:var(--accent); }
+.traceKey { gap:20px; font-size:13px; }
+.traceKey span::before { content:""; display:inline-block; width:16px; height:2px; margin-right:6px; vertical-align:middle; background:#ffbb6a; }
+.traceKey span+span::before { background:#76efc0; }
+#signals { width:100%; height:160px; display:block; }
+.caption { color:#9daabb; font-size:13px; }
+.targetBox { border:1px solid var(--hairline); padding:14px; border-radius:13px; margin-top:16px; }
+.targetBox label,.targetBox .row { display:flex; justify-content:space-between; }
+.targetBox input { width:100%; accent-color:var(--sea); margin:16px 0; }
+.targetBox output,.targetBox button { color:var(--sea); }
+.rateGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
+.rateGrid button { background:#ffffff0a; padding:8px; border-radius:8px; }
+.rateGrid button[aria-pressed=true] { color:var(--accent); }
+@media (min-width:821px) and (max-height:905px) {
+  #universe { --deck:78px; height:max(648px,calc(100svh - var(--head) - 1px)); }
+  #universe.noClock { --deck:0px; }
+  .systemHead { top:18px; }
+  .systemHead h1 { font-size:37px; margin:6px 0; }
+  #quickHost { margin-top:12px; }
+  #bioPanel,#mapList,#infoCard { bottom:calc(var(--deck) + 16px); padding:15px 18px; }
+  #life button { padding-block:4px; }
+  #life { gap:3px; }
+  #life img { width:32px; height:32px; }
+  .bioHint { margin-bottom:8px; }
+  .statePicker { margin:9px 0 13px; }
+  #mapList button { height:44px; }
+  #planetInfo { top:73px; right:calc(var(--hud) + 55px); }
+  #scaleBox { top:19px; }
+}
+@media (min-width:821px) and (max-width:1080px) {
+  :root { --hud:22px; }
+  #universe { --panelWidth:270px; }
+  #quickHost { gap:4px; }
+  #quickHost button { font-size:12px; padding-right:7px; }
+  #quickHost canvas { width:29px; height:29px; }
+  #bioPanel { padding-inline:14px; }
+  #coordinateTools { right:14px; }
+  #stripInfo span { display:none; }
+  #gesture { left:66%; }
+  #planetStrip { gap:6px; }
+  #planetStrip button { min-width:43px; }
+}
+@media (max-width:950px) {
+  #refs span { display:none; }
+  .utilities { gap:14px; }
+  #full { padding-left:15px; }
+  nav { gap:18px; }
+}
+@media (max-width:820px) {
+  :root { --hud:5vw; }
+  .mast { display:flex; justify-content:space-between; width:92%; }
+  #universe {
+    display:flex; flex-direction:column; height:auto; min-height:calc(100svh - var(--head) - 1px);
+    --deck:auto; padding:0 0 22px;
+  }
+  #spaceSky { height: min(900px,100%); mask-image:linear-gradient(black 55%,transparent); }
+  #viewport { position:relative; order:2; height:clamp(300px,77vw,520px); width:100%; }
+  .starMap #viewport { min-height:404px; }
+  #viewport::before { background:transparent; }
+  .systemHead { position:relative; top:auto; left:auto; order:1; padding:18px var(--hud) 0; }
+  .systemHead h1 { font-size:34px; margin:5px 0; }
+  #factsLine { font-size:14px; }
+  #factsLine strong { font-size:12px; margin-left:7px; }
+  #quickHost { margin-top:11px; }
+  #quickHost button { padding-right:9px; height:36px; font-size:12px; }
+  #quickHost canvas { width:29px; height:29px; }
+  #scaleBox { top:calc(-1 * clamp(149px, 19vw, 153px)); right:var(--hud); font-size:12px; }
+  #scaleBox button { height:31px; padding:0 4px; }
+  .starMap #scaleBox { top:-103px; }
+  #coordinateTools { top:auto; bottom:11px; right:var(--hud); transform:none; display:flex; gap:6px; }
+  #coordinateTools button { height:34px; width:34px; border-radius:9px; }
+  #coordinateTools .groupZoom button { width:33px; height:32px; }
+  .groupZoom { display:flex; border-radius:9px; }
+  #coordinateTools .groupZoom button+button { border-top:none; border-left:1px solid var(--hairline); }
+  #gesture { font-size:0; left:var(--hud); bottom:12px; transform:none; }
+  #gesture::before { content:"拖动旋转 · 双指缩放"; font-size:12px; }
+  #simulation {
+    position:relative; order:3; display:grid; grid-template-columns:1fr auto; padding:9px var(--hud) 7px;
+    height:auto; gap:6px; background:transparent; backdrop-filter:none;
+  }
+  #clock { gap:12px; }
+  #run { width:34px; height:34px; }
+  #clock > div { display:flex; gap:12px; align-items:center; }
+  #rate { margin:0; }
+  #stripInfo { grid-column:2; grid-row:1; font-size:12px; }
+  #planetStrip { grid-column:1/-1; gap:2px; justify-content:safe space-evenly; }
+  #planetStrip button { min-width:37px; font-size:13px; padding:4px 3px; }
+  #planetStrip button img { width:28px; height:28px; }
+  #bioPanel,#mapList,#infoCard {
+    order:5; position:relative; width:calc(100% - 2 * var(--hud)); margin:8px auto 0;
+    left:auto; bottom:auto; padding:16px;
+  }
+  #planetInfo { position:relative; order:4; width:calc(100% - 2 * var(--hud)); left:auto; right:auto; top:auto; margin:5px auto 10px; }
+  #life { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
+  #life button { flex-direction:column; padding:7px 0; gap:4px; text-align:center; }
+  #life img { width:36px; height:36px; }
+  #life em,#life i { display:none; }
+  #life strong { font-size:13px; }
+  .statePicker { margin:12px 0; }
+  .bioHint { margin-bottom:10px; }
+  #markers .marker span { font-size:13px; }
+  #mapList { display:grid; grid-template-columns:1fr 1fr; }
+  #mapList button { gap:4px; font-size:14px; padding:0; }
+  #mapList small { display:none; }
+}
+@media (max-width:700px) {
+  .brand { font-size:16px; }
+  .brand svg { width:26px; margin-right:4px; }
+  nav { gap:13px; }
+  #refs { width:25px; }
+  .utilities { width:25px; }
+}
+@media (max-width:375px) {
+  #factsLine { font-size:12px; word-spacing:0; }
+  #factsLine strong { font-size:11px; }
+  .brand { font-size:0; }
+  nav { gap:14px; }
+  .systemHead h1 { font-size:30px; }
+  #stripInfo span { display:none; }
+  #quickHost button { padding-right:6px; font-size:12px; }
+  #quickHost { gap:4px; }
+  #mapList { grid-template-columns:1fr; }
+  #mapList small { display:inline; }
+  #life strong { font-size:12px; }
+  #scaleBox { top:-142px; }
+}

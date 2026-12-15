@@ -9,6 +9,7 @@
     late: ['#ff9365', '#e93826', '#ba1510']
   };
   const textures = new Map();
+  const family = {alphaA:'sun',alphaB:'k',barnard:'m',gj411:'m'};
   const active = new WeakMap();
 
   function loadTexture(type) {
@@ -37,7 +38,7 @@
       ctx.drawImage(image, -size / 2, -size / 2, size, size);
     } else if (size) {
       // The same geometry stays visible while the local texture decodes.
-      const [centre, mid, edge] = colours[type];
+      const [centre, mid, edge] = colours[family[type] || type];
       const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, size / 2);
       glow.addColorStop(0, centre);
       glow.addColorStop(0.53, mid);
@@ -53,7 +54,7 @@
 
   // Returns true once the requested WebP texture is on the canvas.
   window.paintStar = async function paintStar(canvas, type = 'sun') {
-    if (!Object.prototype.hasOwnProperty.call(colours, type)) type = 'sun';
+    if (!Object.hasOwn(colours,type) && !Object.hasOwn(family,type)) type = 'sun';
     const texture = loadTexture(type);
     active.set(canvas, texture);
     if (!texture.image.complete || !texture.image.naturalWidth) {

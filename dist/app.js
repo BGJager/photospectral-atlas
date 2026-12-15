@@ -119,6 +119,25 @@
     button.onclick = ()=>choose(star.id);
   }
   function navigate(compare) {
+    if (!$('universe').hidden) {
+      space.hide();
+      $('universe').hidden = true;
+      $('spectral').hidden = false;
+      document.body.classList.remove('inSpace');
+      $('spaceMode').setAttribute('aria-pressed', false);
+      const active = space.current();
+      if (stars[active]) choose(active);
+      else {
+        modal('选择有光谱的恒星','<p>该分量目前仅有目录参数和行星记录。请选择已有模型光谱的恒星。</p><div id="availableStars"></div>');
+        for (const star of Object.values(stars)) {
+          const button = document.createElement('button');
+          button.className = 'entry';
+          button.textContent = star.name+'　'+star.node+' K';
+          button.onclick = () => { choose(star.id); $('details').close(); };
+          $('availableStars').append(button);
+        }
+      }
+    }
     comparing = compare;
     $('explore').setAttribute('aria-pressed',!compare);
     $('compareMode').setAttribute('aria-pressed',compare);
@@ -175,6 +194,10 @@
     '<p>曲线仅表示相对份额。绝对光子通量、行星大气、光合效率和宜居性均超出本图范围。</p>';
   $('help').onclick = ()=>modal('光谱说明',explanation);
   $('refs').onclick = ()=>{
+    if (!$('universe').hidden) {
+      space.sources();
+      return;
+    }
     const sources = Object.values(stars).map(star=>{
       const extra = star.id==='trappist1'?' · '+link('https://academic.oup.com/view-large/403121406','距离与光谱型表 1'):'';
       return '<details><summary>'+star.name+' · '+star.temp+' K　<small>模型 '+star.node+' K</small></summary>'+
@@ -202,5 +225,18 @@
     $('full').title = active?'退出全屏':'进入全屏';
     $('full').setAttribute('aria-label',$('full').title);
   });
-  choose(current);
+  const space = window.createAtlas({stars, modal, link, censusUrl});
+  $('spaceMode').onclick = ()=>{
+    const entering = $('universe').hidden;
+    $('spectral').hidden = true;
+    $('universe').hidden = false;
+    document.body.classList.add('inSpace');
+    $('spaceMode').setAttribute('aria-pressed', true);
+    $('explore').setAttribute('aria-pressed', false);
+    $('compareMode').setAttribute('aria-pressed', false);
+    window.scrollTo(0,0);
+    if (entering) space.enter(current);
+    else space.toggleMap();
+  };
+  choose(space.current());
 })();

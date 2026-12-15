@@ -4,17 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070a10">
-  <meta name="description" content="探索太阳、比邻星和 TRAPPIST-1 在可见光与远红光波段的模型光子分布。">
+  <meta name="description" content="在三维空间探索太阳邻域的行星轨道，比较不同光合生物的光谱响应与示意光带。">
   <title>光合星图 · 10 pc Atlas</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="space.css">
   <script defer src="spectra.js"></script>
   <script defer src="art/star.js"></script>
   <script defer src="sky.js"></script>
   <script defer src="chart.js"></script>
+  <script defer src="catalog.js"></script>
+  <script defer src="profiles.js"></script>
+  <script defer src="lighting.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="space.js"></script>
   <script defer src="app.js"></script>
 </head>
-<body>
+<body class="inSpace">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="cluster" viewBox="0 0 24 24"><path d="m5 6 8 5m-7 7 7-7m6-6-6 6m6 7-6-7"/><circle cx="13" cy="11" r="2.5"/><circle cx="5" cy="6" r="1.8"/><circle cx="19" cy="5" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="19" cy="18" r="1.5"/></symbol>
+    <symbol id="leaf" viewBox="0 0 24 24"><path d="M6 18c-7-11 9-10 14-15 1 9-1 18-12 16M3 22l12-11"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8.5 8.5 0 1 1 2 7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.5v15L20 12z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="focus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></symbol>
+    <symbol id="plane" viewBox="0 0 24 24"><path d="m2 10 10-6 10 6-10 6zM2 15l10 6 10-6"/></symbol>
+    <symbol id="globeIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
     <symbol id="orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.2"/><ellipse cx="12" cy="12" rx="12.3" ry="3.7" transform="rotate(-33 12 12)"/></symbol>
     <symbol id="compare" viewBox="0 0 24 24"><path d="M2 18h20M2 13l4-5 4 6 4-10 4 7 4-4M2 10l4 4 4-7 4 8 4-3 4 2"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 0 5-2 10 0V5q-5-2-10 1v13"/></symbol>
@@ -39,7 +54,8 @@
         光合星图<span>10 pc Atlas</span>
       </div>
       <nav aria-label="主要功能">
-        <button id="explore" aria-pressed="true"><svg><use href="#orbit"/></svg>恒星探索</button>
+        <button id="spaceMode" aria-pressed="true"><svg><use href="#orbit"/></svg>空间探索</button>
+        <button id="explore" aria-pressed="false"><svg><use href="#wave"/></svg>恒星光谱</button>
         <button id="compareMode" aria-pressed="false"><svg><use href="#compare"/></svg>光谱对比</button>
       </nav>
       <div class="utilities">
@@ -48,7 +64,63 @@
       </div>
     </div>
   </header>
-  <main>
+  <main id="universe" aria-label="三维星图">
+    <div id="spaceSky" aria-hidden="true"></div>
+    <div id="viewport">
+      <canvas id="scene" role="img" tabindex="0" aria-label="三维轨道图，拖动或用方向键旋转，滚轮或加减键缩放，按 0 复位"></canvas>
+      <button id="starDetail" aria-label="查看恒星特写" title="查看恒星特写"></button>
+      <div id="markers"></div>
+      <div id="coordinateTools">
+        <button id="axis" title="俯视轨道" aria-label="俯视轨道"><svg><use href="#plane"/></svg></button>
+        <button id="home" title="重置视角" aria-label="重置视角"><svg><use href="#focus"/></svg></button>
+        <div class="groupZoom">
+          <button id="nearer" title="放大" aria-label="放大星图"><svg><use href="#plus"/></svg></button>
+          <button id="farther" title="缩小" aria-label="缩小星图"><svg><use href="#minus"/></svg></button>
+        </div>
+      </div>
+      <div id="scaleBox">
+        <button id="scaleMode" title="切换距离比例"></button>
+        <button id="mapHelp" aria-label="轨道和视角说明" title="轨道和视角说明"><svg><use href="#info"/></svg></button>
+      </div>
+      <div id="gesture">拖动旋转　·　滚轮缩放　·　点击行星查看详情</div>
+    </div>
+    <div class="systemHead">
+      <button id="backMap"><svg><use href="#cluster"/></svg><span>近邻星空</span></button>
+      <h1><button id="systems" aria-label="切换恒星系"><span id="systemName"></span><svg><use href="#down"/></svg></button></h1>
+      <div id="factsLine"></div>
+      <div id="quickHost" role="group" aria-label="常用恒星系"></div>
+    </div>
+    <section class="glass" id="bioPanel" aria-labelledby="phzTitle">
+      <div class="row panelTitle">
+        <h2 id="phzTitle"><svg><use href="#leaf"/></svg>光合宜居带</h2>
+        <button id="learn" aria-label="光合宜居带释义" title="光合宜居带释义"><svg><use href="#info"/></svg></button>
+        <button role="switch" aria-label="显示光合宜居带" aria-checked="true" id="bandToggle"></button>
+      </div>
+      <div class="bandBody">
+        <div class="bioHint">概念示意 · 相对光谱相容度 <output id="shapeIndex"></output></div>
+        <div id="life" role="group" aria-label="光合生物"></div>
+        <div class="statePicker"><span>吸收谱</span><div class="switch" id="condition" role="group" aria-label="光谱状态"></div></div>
+        <div class="ramp"></div>
+        <div class="rampLabels"><span>偏强</span><span>接近假设适宜值</span><span>偏弱</span></div>
+        <button id="understand"><span>查看谱形与光带假设</span><svg><use href="#wave"/></svg></button>
+      </div>
+      <p id="offText" hidden>光带已隐藏，可单独查看行星轨道。</p>
+    </section>
+    <aside class="glass" id="infoCard" hidden></aside>
+    <section id="mapList" class="glass" aria-label="近邻恒星列表" hidden></section>
+    <aside id="planetInfo" class="glass" aria-live="polite" hidden></aside>
+    <div id="simulation">
+      <input type="range" min="0" max="1" value="0" step="any" id="scrub" aria-label="拖动公转时间">
+      <div id="clock">
+        <button id="run" title="播放公转" aria-label="播放公转"><svg><use href="#play"/></svg></button>
+        <div><span id="elapsed">+0.00 天</span><button id="rate"></button></div>
+        <button id="rewind" aria-label="回到初始相位" title="回到初始相位"><svg><use href="#reset"/></svg></button>
+      </div>
+      <div id="planetStrip" role="group" aria-label="选择已确认行星"></div>
+      <button id="stripInfo" title="查看轨道来源"><span>圆轨道示意</span><svg><use href="#info"/></svg></button>
+    </div>
+  </main>
+  <main id="spectral" hidden>
     <canvas id="field" aria-hidden="true"></canvas>
     <section id="hero" class="wrap" aria-labelledby="starName">
       <div id="visual">

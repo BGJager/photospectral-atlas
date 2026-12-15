@@ -112,6 +112,7 @@
   const field = document.getElementById('field');
   const orbits = document.getElementById('orbits');
   new ResizeObserver(() => {
+    if (!field.offsetWidth) return;
     sky(field);
     orbitLines(orbits);
   }).observe(field);

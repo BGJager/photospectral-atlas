@@ -1,6 +1,6 @@
 """Render a procedural illustration in arbitrary visual units.
 
-Use python3 render.py [sun|k|m|late]. Dependencies for the originals
+Use python3 render.py [sun|k|m|late|alphaA|alphaB|barnard|gj411]. Dependencies for the originals
 were NumPy 2.3.5, SciPy 1.17.0, and Pillow 13.0.0.
 """
 
@@ -18,8 +18,19 @@ star_radius = size * 0.34
 center_pixel = size / 2
 float_type = np.float32
 star_type = sys.argv[1] if len(sys.argv) > 1 else 'sun'
-style = ['sun', 'k', 'm', 'late'].index(star_type)
-rng = np.random.default_rng(1931 + 489 * style)
+# Palette family, random seed offset and display colour balance.
+designs = {
+    'sun': (0, 0, (1, 1, 1)),
+    'k': (1, 1, (1, 1, 1)),
+    'm': (2, 2, (1, 1, 1)),
+    'late': (3, 3, (1, 1, 1)),
+    'alphaA': (0, 4, (1, 1.07, 1.30)),
+    'alphaB': (1, 5, (1, 1.08, 1.15)),
+    'barnard': (2, 6, (1, 1.10, 1.12)),
+    'gj411': (2, 7, (1, 1.23, 1.05)),
+}
+style, seed, balance = designs[star_type]
+rng = np.random.default_rng(1931 + 489 * seed)
 noise_size = 680
 noise_map = rng.standard_normal((noise_size, noise_size), dtype=float_type)
 filtered_map = spline_filter(noise_map, output=float_type, mode='grid-wrap')
@@ -213,7 +224,8 @@ def shade():
     for c in range(3):
         surface = np.interp(surface_field, levels, np.asarray(palettes[style])[:, c])
         glow = glow_colors[style][c] * (1 - t) + core_colors[style][c] * t
-        rgb[:, :, c] = np.round(areas * surface + (1 - areas) * glow)
+        radiance = (areas * surface + (1 - areas) * glow) * balance[c]
+        rgb[:, :, c] = np.round(np.clip(radiance, 0, 255))
     rgb[:, :, 3] = np.round((areas + (1 - areas) * opacity) * 255)
     return Image.fromarray(rgb)
 
