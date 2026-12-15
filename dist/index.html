@@ -21,8 +21,10 @@
   <script defer src="portraits.js"></script>
   <script defer src="assets.js"></script>
   <script defer src="solar.js"></script>
+  <script defer src="halpha.js"></script>
   <script defer src="lighting.js"></script>
   <script defer src="orbit-world.js"></script>
+  <script defer src="motion.js"></script>
   <script defer src="scene.js"></script>
   <script defer src="space.js"></script>
   <script defer src="app.js"></script>
@@ -92,6 +94,7 @@
           <button id="nearer" title="放大" aria-label="放大星图"><svg><use href="#plus"/></svg></button>
           <button id="farther" title="缩小" aria-label="缩小星图"><svg><use href="#minus"/></svg></button>
         </div>
+        <span id="zoomReadout" title="相对初始视野的放大倍数">1.0×</span>
       </div>
       <div id="scaleBox">
         <button id="beltSwitch" hidden aria-pressed="true">小行星带</button>
@@ -113,15 +116,18 @@
         <label class="pairControl"><span>同框</span><select id="companion" aria-label="选择同框天体"></select></label>
         <button id="readPanel" aria-expanded="true" aria-controls="bodyPanel">收起资料</button>
       </div>
+      <button id="observationCredit" title="太阳 Hα 观测来源" hidden>Hα · NSO/GONG · CR 2284</button>
       <article id="bodyPanel" aria-live="polite"></article>
       <div id="portraitDeck">
         <div id="portraitStrip" role="group" aria-label="切换特写天体"></div>
-        <span>拖动环视　·　向下滚动返回</span>
+        <span>拖动环视　·　向下滚动退回轨道</span>
       </div>
     </section>
     <div class="systemHead">
       <button id="backMap"><svg><use href="#cluster"/></svg><span>近邻星空</span></button>
-      <h1><button id="systems" aria-label="切换恒星系"><span id="systemName"></span><svg><use href="#down"/></svg></button></h1>
+      <div class="systemTitle"><h1><button id="systems" aria-label="切换恒星系"><span id="systemName"></span><svg><use href="#down"/></svg></button></h1>
+        <button id="sunCredit" title="太阳 Hα 观测来源" hidden>Hα · NSO/GONG</button>
+      </div>
       <div id="factsLine"></div>
       <div id="quickHost" role="group" aria-label="常用恒星系"></div>
     </div>

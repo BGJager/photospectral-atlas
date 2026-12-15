@@ -67,7 +67,8 @@ window.buildPortrait = function buildPortrait({state,host,planet,link,refresh,se
     intro='太阳核心的温度约为 1,500 万摄氏度。氢聚变为氦，释放的能量最终从光球层向太空辐射。';
     facts.push(['光谱型',host.type],['有效温度',host.temp+' K'],['平均半径','695,700 km'],
       ['质量','1.9884 × 10³⁰ kg'],['赤道重力','274 m/s²'],['光度','3.828 × 10²⁶ W']);
-    references=link('https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html','NASA 太阳参数')+
+    references=link('https://nispdata.nso.edu/ftp/oHA/hai/202405/mrhai240520/mrhai240520t022425c2284_000.fits','GONG FITS')+' · '+
+      link('https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html','NASA 太阳参数')+
       ' · '+link('https://svs.gsfc.nasa.gov/30362/','NASA SVS 观测图');
   } else {
     category=host.category+'  /  '+host.type;
@@ -81,7 +82,9 @@ window.buildPortrait = function buildPortrait({state,host,planet,link,refresh,se
   const phase='<label for="phase">相位角 · 环绕视角 <output id="phaseReadout"></output></label>'+
     '<input id="phase" min="0" max="180" type="range">';
   const layers='<div id="sunLayers" role="group" aria-label="太阳图层">'+
-    '<button aria-pressed="true">光球示意</button><button aria-pressed="false">极紫外 · 30.4 nm</button></div>';
+    '<button data-layer="halpha">Hα · 656.28 nm</button>'+
+    '<button data-layer="sun">光球示意</button>'+
+    '<button data-layer="euv">极紫外 · 30.4 nm</button></div>';
   panel.innerHTML='<small>'+category+'</small><h1>'+body.name+'</h1><p>'+intro+'</p><dl>'+rows+'</dl>'+
     (planet?phase:solar?layers:'')+'<p id="surfaceNote">'+(note||'')+'</p>'+
     '<div class="credits">'+references+' · <button id="detailSources">建模说明</button></div>';
@@ -91,17 +94,19 @@ window.buildPortrait = function buildPortrait({state,host,planet,link,refresh,se
     slider.oninput=()=>setPhase(Number(slider.value));
   } else if (solar) {
     const buttons=document.querySelectorAll('#sunLayers button');
-    function layer(euv) {
-      state.euv=euv;
-      buttons[0].setAttribute('aria-pressed',!euv);
-      buttons[1].setAttribute('aria-pressed',euv);
-      document.getElementById('surfaceNote').textContent=euv ?
-        'NASA / JPL · 2012 年 STEREO 与 SDO 合成的日面图，用伪彩色显示 30.4 nm 辐射。亮区对应太阳活动区。' :
-        '光球、黑子及日珥为艺术示意。可切换查看 NASA 极紫外观测图。';
+    const notes={
+      halpha:'NSO/GONG · CR 2284。2024 年 4 月 29 日至 6 月 8 日的 712 帧色球观测合成。橙红色为强度伪彩，极区灰色表示缺测。',
+      sun:'光球、黑子及日珥为艺术示意。',
+      euv:'NASA / JPL · 2012 年 STEREO 与 SDO 合成的日面图，用伪彩色显示 30.4 nm 辐射。亮区对应太阳活动区。'
+    };
+    function layer(type) {
+      state.sunLayer=type;
+      for (const button of buttons) button.setAttribute('aria-pressed',button.dataset.layer===type);
+      document.getElementById('surfaceNote').textContent=notes[type];
       refresh();
     }
-    buttons.forEach((button,i)=>{button.onclick=()=>layer(i===1);});
-    layer(false);
+    for (const button of buttons) button.onclick=()=>layer(button.dataset.layer);
+    layer(state.sunLayer);
   }
   panel.scrollTop=0;
 };

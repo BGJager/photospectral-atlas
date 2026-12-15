@@ -37,8 +37,8 @@
 .credits { display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-size:13px; color:#bfa883; }
 .credits a { text-decoration:none; color:inherit; }
 .credits :is(button,a):hover {color:#fff;}
-#sunLayers { display:inline-flex; border:1px solid #efce9938; border-radius:6px; overflow:hidden; }
-#sunLayers button { padding:6px 13px; font-size:13px; }
+#sunLayers { display:flex; max-width:fit-content; border:1px solid #efce9938; border-radius:6px; overflow:hidden; }
+#sunLayers button { padding:7px clamp(4px,.6vw,10px); font-size:clamp(11px,1vw,13px); }
 #sunLayers [aria-pressed=true] { background:#ffc28420; color:var(--accent); }
 #portraitDeck {
   position:absolute; bottom:0; left:0; width:100%; height:var(--deck); display:flex; align-items:center;
@@ -57,7 +57,8 @@
 }
 @media (max-width:820px) {
   #universe.inspecting { min-height:calc(100svh - var(--head)); }
-  #universe.inspecting :is(.systemHead, .glass, #simulation) { display:none; }
+  #universe.inspecting :is(.glass, #simulation) { display:none; }
+  #universe.inspecting .systemHead { max-height:0; padding-top:0; }
   #universe.inspecting #viewport { height:clamp(302px,80vw,495px); }
   #inspection { position:static; order:3; display:flex; flex-direction:column; }
   #exitPortrait { top:9px; left:var(--hud); height:34px; font-size:13px; z-index:1; }
@@ -75,8 +76,42 @@
   #lockAction span { max-width:39vw; overflow:hidden; text-overflow:ellipsis; }
 }
 @media(prefers-reduced-motion:no-preference) {
-  #inspection { animation:detailIn 480ms ease-out both; }
-  #bodyPanel { animation:panelIn 520ms ease-out both; }
-  @keyframes detailIn { from { opacity:0; } to { opacity:1; } }
-  @keyframes panelIn { from { translate:20px 0; opacity:0; } to { translate:0 0; opacity:1; } }
+  #inspection { opacity:clamp(0, var(--flight,0) * 1.7 - .52, 1); }
+  #bodyPanel { translate:calc(16px * (1 - var(--flight,0))) 0; }
+  #universe :is(.systemHead, .glass, #simulation, #coordinateTools, #scaleBox, #gesture) {
+    transition:opacity .2s, visibility 0s;
+  }
+  #universe.inspecting :is(.systemHead, .glass, #simulation, #coordinateTools, #scaleBox, #gesture) {
+    opacity:0;
+    transition-delay:0s, .2s;
+  }
+  #universe.flying:not(.inspecting) :is(.systemHead, .glass, #simulation, #coordinateTools, #scaleBox, #gesture, #solarNav, #planeTools) {
+    opacity:clamp(0, 1 - var(--flight) * 2, 1);
+    transition:none;
+  }
+}
+#inspection[inert] * { pointer-events:none; }
+#zoomReadout {
+  position:absolute; top:calc(100% + 8px); left:50%; transform:translateX(-50%);
+  font:12px var(--mono); color:#c7cacf; pointer-events:none;
+}
+#universe.minimal #zoomReadout { display:none; }
+.systemTitle { display:flex; align-items:center; gap:18px; }
+#sunCredit, #observationCredit {
+  color:#e2af8a; font:12px var(--mono); letter-spacing:.02em;
+  border-bottom:1px dotted #e2af8a69; padding-bottom:2px;
+}
+#sunCredit:hover, #observationCredit:hover { color:#ffe1be; }
+#observationCredit { position:absolute; bottom:calc(var(--deck) + 20px); left:var(--hud); pointer-events:auto; }
+#inspection:has(#bodyPanel:not([hidden])) #observationCredit { display:none; }
+@media (max-width:820px) {
+  #zoomReadout { top:50%; left:-7px; transform:translate(-100%,-50%); }
+  #observationCredit, #universe:not(.inspecting) #inspection { display:none; }
+  #universe .systemHead { overflow:clip; max-height:260px; }
+  #universe.inspecting .systemHead { max-height:0; }
+}
+@media (max-width:820px) and (prefers-reduced-motion:no-preference) {
+  #universe .systemHead, #universe.inspecting .systemHead {
+    transition:max-height .48s ease, padding-top .48s ease, opacity .2s;
+  }
 }

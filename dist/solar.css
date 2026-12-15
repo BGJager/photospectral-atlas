@@ -73,7 +73,7 @@
   #universe:has(#planeTools:not([hidden])) #wheelHelp { display:none; }
 }
 @media (max-width:820px) {
-  #universe:not(.inspecting,.minimal) #viewport:has(#solarNav:not([hidden])) { height:clamp(392px,98vw,595px); }
+  #universe:not(.minimal) #viewport:has(#solarNav:not([hidden])) { height:clamp(392px,98vw,595px); }
   #solarNav { top:8px; width:calc(100% - 2 * var(--hud)); justify-content:space-between; font-size:13px; gap:5px; }
   #solarNav button { height:32px; }
   #viewport:has(#solarNav:not([hidden])) #scaleBox {
@@ -120,7 +120,7 @@
   .pairControl select { max-width:118px; }
   #planeTools { bottom:43px; }
   #cameraHeight::before { display:none; }
-  #universe.inspecting #viewport { height:clamp(370px,99vw,535px); }
+  #universe.inspecting #viewport { height:clamp(300px,77vw,520px); }
 }
 @media (min-width:821px) and (max-width:1090px) {
   #universe:not(.satellites,.lineup):has(#solarNav:not([hidden])):has(#bioPanel:not(.muted)) #planetInfo {

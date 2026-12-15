@@ -6,7 +6,7 @@ window.spheres = (() => {
   const materials = new Map();
   const aliases = {alphaA:'sun',alphaB:'k',barnard:'m',gj411:'m'};
   const offsets = {earth:-1.1,jupiter:-1.17,alphaA:2.3,alphaB:-1.8,barnard:-1.69,gj411:3.15};
-  const lights = {euv:'255,97,28',sun:'255,211,139',k:'255,173,97',m:'255,117,63',late:'255,87,45'};
+  const lights = {halpha:'255,105,43',euv:'255,97,28',sun:'255,211,139',k:'255,173,97',m:'255,117,63',late:'255,87,45'};
   // Polar / equatorial axis ratios from the eight NASA model meshes.
   const flattening={earth:.996647,mars:.994111,jupiter:.935126,saturn:.902038,
     uranus:.977073,neptune:.982919};
@@ -150,6 +150,46 @@ window.spheres = (() => {
     if (distance>2.025) return .59+lines;
     return .83+lines;
   }
+  // The NSO/GONG Carrington grid samples sin(latitude), with south at row 0.
+  // Interpolate intensity across the meridian, never across a masked polar bin.
+  let gong;
+  function gongMap() {
+    if (!gong) {
+      const packed=atob(window.gongIntensity);
+      gong=new Uint16Array(720*360);
+      for (let i=0;i<gong.length;i++) {
+        gong[i]=packed.charCodeAt(2*i)+256*packed.charCodeAt(2*i+1);
+      }
+    }
+    return gong;
+  }
+  function haIntensity(data,fraction,north) {
+    const x=fraction*720-.5;
+    const y=Math.max(0,Math.min(359,(north+1)*180-.5));
+    const left=Math.floor(x), low=Math.floor(y);
+    const x0=(left+720)%720, x1=(left+1)%720;
+    const j0=low*720, j1=Math.min(359,low+1)*720;
+    const a=data[j0+x0], b=data[j0+x1], c=data[j1+x0], d=data[j1+x1];
+    if (!a || !b || !c || !d) return data[Math.round(y)*720+(Math.round(x)%720)];
+    const first=a+(b-a)*(x-left);
+    return first+(c+(d-c)*(x-left)-first)*(y-low);
+  }
+  function drawHydrogen(pixels,idx,value,mu) {
+    if (!value) {
+      pixels[idx]=59;
+      pixels[idx+1]=59;
+      pixels[idx+2]=62;
+      return;
+    }
+    // Display stretch around the quiet Sun. The map was limb-corrected at
+    // source. This gentle edge falloff only conveys the shape of the sphere.
+    const v=Math.asinh((value-14980)/310);
+    const limb=.73+.27*Math.sqrt(mu);
+    pixels[idx]=Math.max(28,Math.min(255,240+52*v))*limb;
+    pixels[idx+1]=Math.max(6,99+57*v+11*Math.max(0,v)**2)*limb;
+    pixels[idx+2]=Math.max(3,33+21*v+23*Math.max(0,v)**2)*limb;
+  }
+
   function shade(buffer, map, view, star, ring, atmosphere, extent) {
     const n=buffer.width, pixels=buffer.data;
     const {azimuth,tilt,roll,bearing,phase,host}=view;
@@ -165,6 +205,7 @@ window.spheres = (() => {
     const ringSun=ly*(-ct*cr)+lx*(ct*sr)+phase*st;
     const width=map?.width || 0, height=map?.height || 0;
     const surface=map?.data;
+    const measured=view.key==='halpha' ? gongMap() : null;
     for (let row=0;row<n;row++) {
       const y=(row+.5-n/2)/scale;
       for (let col=0;col<n;col++) {
@@ -185,6 +226,13 @@ window.spheres = (() => {
           // opposite hemisphere, and the poles are continuous under rotation.
           const north=nz*st-v*ct, z=v*st+nz*ct;
           const longitude=Math.atan2(z*cosine-u*sine,u*cosine+z*sine);
+          alpha=Math.min(1,edgeDistance*.5*scale+.35);
+          if (measured) {
+            const value=haIntensity(measured,(.75-longitude/tau)%1,north);
+            drawHydrogen(pixels,idx,value,nz);
+            pixels[idx+3]=alpha*255;
+            continue;
+          }
           const latitude=Math.asin(Math.min(1,Math.max(-1,north/q)));
           const tx=Math.floor(((.75-longitude/tau)%1)*width);
           const ty=Math.min(height-1,Math.floor((.5-latitude/Math.PI)*height));
@@ -192,7 +240,6 @@ window.spheres = (() => {
           red=surface ? surface[i] : star ? 255 : 162;
           green=surface ? surface[i+1] : star ? 160 : 148;
           blue=surface ? surface[i+2] : star ? 74 : 137;
-          alpha=Math.min(1,edgeDistance*.5*scale+.35);
           if (star && view.key!=='euv') {
             const limb=.72+.34*nz;
             const edge=Math.pow(1-nz,5);
@@ -259,7 +306,7 @@ window.spheres = (() => {
       const roll=(camera.roll||0)+(ring && !camera.local ? -.25 : 0);
       const ideal=2*r*extent*(camera.dpr||1)*1.28;
       const size=camera.fast ? clampResolution(ideal) : Math.min(780,Math.max(38,2*Math.ceil(ideal/2)));
-      const levels=material(key,redraw);
+      const levels=key==='halpha' ? null : material(key,redraw);
       const map=levels?.find(level=>level.width<=size*3/extent) || levels?.at(-1);
       const signature=[size,!!map,azimuth,tilt,roll,bearing,phase,host].join('|');
       if (!frames.has(type)) frames.set(type,{canvas:document.createElement('canvas')});
@@ -276,7 +323,15 @@ window.spheres = (() => {
       }
       ctx.save();
       ctx.translate(x,y);
-      if (star && key!=='euv') corona(ctx,key,r,azimuth,tilt,roll,frame);
+      if (key==='halpha') {
+        const glow=ctx.createRadialGradient(0,0,r*.96,0,0,2.75*r);
+        glow.addColorStop(0,'#ff713e60');
+        glow.addColorStop(.12,'#ff542327');
+        glow.addColorStop(.42,'#ff421410');
+        glow.addColorStop(1,'#fa381300');
+        ctx.fillStyle=glow;
+        ctx.fillRect(-3*r,-3*r,r*6,r*6);
+      } else if (star && key!=='euv') corona(ctx,key,r,azimuth,tilt,roll,frame);
       const edge=r*extent;
       ctx.drawImage(frame.canvas,-edge,-edge,2*edge,2*edge);
       ctx.restore();

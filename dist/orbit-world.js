@@ -157,15 +157,20 @@ window.orbitWorld = (() => {
     return orientation(sum(times(axis,Math.cos(turn)),times(across,Math.sin(turn))));
   }
 
-  function project(world,view,focal,distance,cx,cy) {
+  function project(world,view,focal,distance,cx,cy,dx=0,dy=0) {
     const {right,down,eye}=basis(view);
-    const camera=times(eye,distance);
+    // The overview camera can initially be off the axis of the selected
+    // planet. Match that same perspective exactly at the start of a flight.
+    const lateral=sum(times(right,dx/focal),times(down,dy/focal));
+    const camera=times(difference(eye,lateral),distance);
     const visible=[];
     for (const entry of world.entries) {
-      const depth=distance-dot(entry.offset,eye);
+      const offsetDepth=dot(entry.offset,eye);
+      const depth=distance-offsetDepth;
       if (depth<=Math.max(1e-15,entry.radius*.02)) continue;
       const k=focal/depth;
-      const x=cx+k*dot(entry.offset,right), y=cy+k*dot(entry.offset,down);
+      const x=cx+k*dot(entry.offset,right)+dx*offsetDepth/depth;
+      const y=cy+k*dot(entry.offset,down)+dy*offsetDepth/depth;
       let phase=1,bearing=0;
       if (!entry.star) {
         const light=normalize(difference(world.star.offset,entry.offset));

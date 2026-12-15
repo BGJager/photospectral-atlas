@@ -49,7 +49,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   });
   const state = {
     range:'planets', field:fields.planets, parent:null, bodies:[], belts:true, physical:false,
-    host:'sun', inspecting:false, euv:false, aligned:false, measured:false, map:false, hidden:false, picked:null, hover:null, linear:false,
+    host:'sun', inspecting:false, sunLayer:'halpha', aligned:false, measured:false, map:false, hidden:false, picked:null, hover:null, linear:false,
     playing:false, days:0, rate:.2, following:false, band:false, organism:'pcc6912', target:1
   };
   const currentHost = ()=>hosts[state.host];
@@ -118,7 +118,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       ['线性距离','按实际距离比例放置天体，适度放大天体半径。'],
       ['真实比例','半径和轨道共用长度标尺。十字标记微小天体或半径待约束的目标。']
     ];
-    modal('空间比例','<div class="scaleChoices"></div><p>点底栏缩略图锁定目标，上滚靠近，拖动环视周围天体。</p>');
+    modal('空间比例','<div class="scaleChoices"></div><p>点底栏缩略图锁定目标。滚轮逐步靠近，点「特写」可直接飞往目标。</p>');
     options.forEach(([title,hint],index)=>{
       const button=document.createElement('button');
       button.innerHTML='<span>'+title+'</span><small>'+hint+'</small>';
@@ -133,7 +133,21 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       $('detailBody').querySelector('.scaleChoices').append(button);
     });
   }
+  function syncSunLayer() {
+    const visible=state.host==='sun' && !state.map && !state.parent && state.sunLayer==='halpha';
+    $('sunCredit').hidden=!visible;
+    $('observationCredit').hidden=!visible || !!state.picked;
+    scene.schedule();
+  }
+  const sunSources='<p>默认日面采用 NSO/GONG 的第 2284 个卡林顿自转周合成图。2024 年 4 月 29 日至 6 月 8 日的 712 帧观测按经度和纬度正弦投影至球面。橙红色表示经对比度拉伸的相对强度，灰色标记极区缺测。高纬度观测角度倾斜，极区明暗和经度拼接边缘需谨慎解读。这幅跨日期合成图仅用于外观展示。光谱和光合相容度沿用独立的数据源。</p>'+
+      '<p>'+link('https://nispdata.nso.edu/ftp/oHA/hai/202405/mrhai240520/mrhai240520t022425c2284_000.fits','原始 FITS · 720 × 360')+' · '+link('https://gong2.nso.edu/HA/hag/202405/20240509/20240509113222Th.jpg','同期单帧 · 5 月 9 日')+' · '+link('https://nso.edu/data/','NSO 数据说明')+'</p>'+
+      '<p>Data were acquired by GONG instruments operated by NISP/NSO/AURA/NSF with contribution from NOAA.</p>'+
+      '<p>光球层为程序示意，极紫外层取自 '+link('https://svs.gsfc.nasa.gov/30362/','NASA/JPL · STEREO 与 SDO 2012 年日面图')+'，即 30.4 nm 的伪彩色合成图。太阳物理量见 '+link('https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html','NASA 太阳参数表')+'。</p>';
+  const showSunSources=()=>modal('太阳色球 · Hα 656.28 nm',sunSources);
+  $('sunCredit').onclick=showSunSources;
+  $('observationCredit').onclick=showSunSources;
   function showScale() {
+    syncSunLayer();
     const control=$('scaleMode');
     control.hidden=state.aligned || (!state.map && currentHost().binary);
     control.textContent=state.map ? (state.linear?'线性距离':'压缩距离') :
@@ -142,7 +156,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     control.classList.toggle('selectScale',!state.map);
     $('universe').classList.toggle('physical',state.physical && !state.map && !state.aligned);
     $('wheelHelp').textContent=state.map?'上滚进入当前恒星系　·　点击恒星切换':
-      state.physical && !state.aligned?'十字为位置标记　·　上滚看特写':
+      state.physical && !state.aligned?'十字标位　·　滚轮缩放':
       '上滚看特写　·　下滚到'+(state.parent?'太阳系':'近邻星空');
   }
   $('scaleMode').onclick=toggleScale;
@@ -192,30 +206,34 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       b.setAttribute('aria-pressed',b.dataset.id===(currentHost().binary?state.host:state.picked));
     }
   }
-  function navigate(destination) {
-    if (destination==='detail') showPortrait(lockedPlanet());
+  function navigate(destination,fromZoom=false) {
+    if (destination==='detail') showPortrait(lockedPlanet(),fromZoom);
     if (destination==='back') closePortrait();
     if (destination==='map' || destination==='system') toggleMap();
   }
-  function showPortrait(planet) {
+  function showPortrait(planet,fromZoom=false) {
     play(false);
     const host=currentHost();
     const subject=planet || state.parent || host;
     if ($('universe').classList.contains('minimal')) $('clearSky').click();
     if (state.picked!==(planet?.id || null)) {
-      scene.follow(false);
+      if (!state.inspecting) scene.releaseLock(true);
+      else scene.follow(false);
       state.picked=planet?.id || null;
       setScrubPeriod();
       bodyDetail(planet);
     }
-    state.euv=false;
     const switching=state.inspecting;
     state.inspecting=true;
     $('universe').classList.add('inspecting');
+    $('inspection').inert=false;
     $('inspection').hidden=false;
     $('exitPortrait').textContent=state.aligned?'返回横排':state.parent?'返回卫星系':'返回轨道';
     $('scene').setAttribute('aria-label',subject.name+'特写，拖动环视，向下滚动返回');
-    window.buildPortrait({state,host,planet:planet || state.parent,link,refresh:scene.schedule,setPhase:scene.setPhase,sources});
+    const solarDisc=state.host==='sun' && !planet && !state.parent;
+    window.buildPortrait({state,host,planet:planet || state.parent,link,refresh:syncSunLayer,
+      setPhase:scene.setPhase,sources:solarDisc?showSunSources:sources});
+    syncSunLayer();
     if (!state.parent && systems[subject.id]) addMoonLink($('bodyPanel'),subject);
     const gallery=host.binary ? [hosts.alphaA,hosts.alphaB] : [state.parent || host,...state.bodies];
     $('portraitStrip').replaceChildren();
@@ -233,7 +251,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     }
     drawThumbnails($('portraitStrip'));
     syncLock();
-    scene.focus(true,switching);
+    scene.focus(true,switching,fromZoom);
     const focus=switching?$('portraitStrip').querySelector('[aria-pressed=true]'):$('exitPortrait');
     focus.focus({preventScroll:true});
     if (matchMedia('(max-width:820px)').matches) $('viewport').scrollIntoView({block:'nearest'});
@@ -241,9 +259,8 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   function closePortrait() {
     if (!state.inspecting) return;
     state.inspecting=false;
-    state.euv=false;
     $('universe').classList.remove('inspecting');
-    $('inspection').hidden=true;
+    $('inspection').inert=true;
     scene.focus(false);
     renderView(true);
     $('scene').focus({preventScroll:true});
@@ -292,7 +309,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       for (const b of $('planetStrip').children) b.setAttribute('aria-pressed',b.dataset.id===id);
       return;
     }
-    scene.releaseLock();
+    scene.releaseLock(true);
     state.picked = id===state.picked ? null : id;
     setScrubPeriod();
     if (state.picked) play(false);
@@ -630,14 +647,14 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   }
   const mapNote='<p>太阳为原点。赤经、赤纬与距离确定三维位置，细虚线连接至赤道参考面。环线标记参考面上的距离，10 pc 圈以金色显示。近邻目录沿用各条目的参考历元，未自行外推到今天。半人马座 α A/B 在此比例下几乎重合，可用列表分别进入。</p>';
   const solarNotes='<h3>黄道参考面与卫星</h3><p>太阳系以 J2000 平黄道面为水平面，画面角度表示镜头相对参考面的仰角。点击「黄道侧视」沿黄道面观察。侧视时平面光带的投影接近零。月球轨道倾角相对黄道面，其他卫星相对主天体赤道面。卫星的相位、升交点和近心点方向用于演示，海卫一按大于 90° 的倾角逆行。局部轨道总览采用示意平行光，特写使用日心方向。冥卫一按冥王星中心距绘制。</p>'+
-    '<p>特写保留同一时刻的天体位置。默认角度会为部分目标自动同框，手动调整视角后沿原方向拉近。拖动可绕目标环视，选择「同框」会转向另一颗天体。主天体的赤道方向参考 '+link('https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc','NAIF PCK00011')+' 在 J2000 的自转极。全景中的卫星间距单独压缩，真实比例下与行星共用标尺。月面朝向、自转相位、表面光照和背景星空为示意。</p>'+
+    '<p>特写保留同一时刻的天体位置。滚轮沿当前方向拉近。直接点「特写」时，默认视角下的部分目标会自动同框。拖动可绕目标环视，选择「同框」会转向另一颗天体。主天体的赤道方向参考 '+link('https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc','NAIF PCK00011')+' 在 J2000 的自转极。全景中的卫星间距单独压缩，真实比例下与行星共用标尺。月面朝向、自转相位、表面光照和背景星空为示意。</p>'+
     '<p>卫星轨道见 NASA 行星资料表 · '+Object.values(systems).map(({parent})=>link(solar.moonReferences[parent.id],parent.name)).join(' · ')+
     '。半径见 '+link(solar.satelliteRadii,'JPL 卫星物理参数')+'。半径和距离换算采用 '+link('https://ssd.jpl.nasa.gov/astro_par.html','1 AU = 149,597,870.7 km')+'。</p>'+
     '<h3>主带与海王星外天体</h3><p>主带粒子取 2.1–3.3 AU，'+link('https://science.nasa.gov/solar-system/kuiper-belt/facts/','柯伊伯带主体')+'取 30–50 AU。两条带的点数、厚度和分布为视觉示意。虚线表示有独立轨道资料的小天体。阋神星属于离散盘。</p>'+
     '<p>冥王星采用 Standish 与 Williams 表 8.10.2 的 J2000 根数，其余五颗采用 van Buitenen 转录的小行星中心资料（历元 JD 2461200.5）。按各自历元和表列周期推进固定轨道。</p>'+
     solar.minors.map(p=>'<p>'+p.name+' · '+link(p.refs[0],'轨道')+' · '+link(p.refs[1],'半径')+'</p>').join('');
   const simNote='<p>太阳系采用 JPL 表 1 的 J2000 轨道根数，按恒星公转周期推进固定的开普勒椭圆，起点在 J2000.0 之后 2,000 天。地球位置用地月质心。省略长期变化与摄动，画面仅供演示。系外行星采用共面圆轨道及示意初相位。</p>'+
-    '<p>点击行星或底栏缩略图即可锁定，再次点击回到主星。拖动旋转，向上滚动至近端进入锁定天体的特写，向下滚动可返回轨道并进入近邻星空。在近邻星空向上滚动可回到当前恒星系。</p>';
+    '<p>点击行星或底栏缩略图即可锁定，再次点击回到主星。拖动旋转，松开后短暂滑行，按下可停止。滚轮向上逐步放大轨道，至近端进入锁定天体的特写。反向滚动可中途折返，继续向下可进入近邻星空。在近邻星空向上滚动可回到当前恒星系。</p>';
   function mapHelp() {
     modal(state.map?'三维近邻星空':'轨道与比例',
       (state.map?mapNote:(currentHost().binary?'':simNote)+provenance(currentHost()))+
@@ -648,14 +665,14 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   $('stripInfo').onclick=mapHelp;
   function sources() {
     const rows=Object.values(hosts).map(host=>'<details><summary>'+host.name+' · '+host.planets.length+' 颗</summary>'+provenance(host)+'</details>');
-    modal('星图数据来源 · v0.5','<h3>恒星和行星</h3><p>2026-12-15 核对 NASA 系外行星档案和 JPL 行星参数。行星计数仅含已确认行星，矮行星、小行星和卫星另列。轨道表显示文献中心值，误差与备选解见原始资料。</p>'+rows.join('')+
+    modal('星图数据来源 · v0.6','<h3>恒星和行星</h3><p>2026-12-15 核对 NASA 系外行星档案和 JPL 行星参数。行星计数仅含已确认行星，矮行星、小行星和卫星另列。轨道表显示文献中心值，误差与备选解见原始资料。</p>'+rows.join('')+
       '<p>太阳邻域采用 '+link(censusUrl,'Reylé 等（2021）表 A.1')+' 的天球坐标和视差。TRAPPIST-1 位于 10 pc 外，采用 NASA 档案坐标及 '+link('https://academic.oup.com/view-large/403121406','距离表')+' 的 12.43 pc。</p>'+
       '<h3>光子谱与整细胞吸收谱</h3>'+spectrumSources()+
       '<p>太阳、比邻星、TRAPPIST-1 的示意光带使用 5 条吸收谱对应的 15 个历史相容度。巴纳德星、GJ 411 和波江座 ε 仅演示随距离变化的光量。</p>'+
       '<h3>示意与尺度</h3>'+simNote+mapNote+sizeSources+solarNotes+
       '<h3>图像与模型</h3><p>太阳系行星球面采用 NASA Visualization Technology Applications and Development（VTAD）模型，火星署名 NASA/JPL-Caltech。几何贴图投影到经纬网格后由本图重建光照，自转方向与展示姿态仅供示意。土星环为程序绘制。</p>'+
       '<p>'+hosts.sun.planets.map(body=>link(window.atlasAssets[body.id].page,body.name)).join(' · ')+'</p>'+
-      '<p>太阳默认光球为程序示意，极紫外层取自 '+link('https://svs.gsfc.nasa.gov/30362/','NASA/JPL · STEREO 与 SDO 2012 年日面图')+'，即 30.4 nm 的伪彩色合成图。太阳物理量见 '+link('https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html','NASA 太阳参数表')+'。</p>'+
+      '<h3>太阳色球 · Hα 656.28 nm</h3>'+sunSources+
       '<p>月球采用 '+link(window.atlasAssets.moon.page,"NASA’s Scientific Visualization Studio · CGI Moon Kit")+' 的 LRO 拼图。火卫一、二由 NASA/JPL-Caltech 提供。以下天体采用 NASA 发布的模型底图，近似为球面。'+
       Object.values(systems).flatMap(system=>system.moons).concat(solar.minors).filter(p=>window.atlasAssets[p.art].page && p.id!=='moon').map(p=>link(window.atlasAssets[p.art].page,p.name)).join(' · ')+'。其余小天体与卫星采用示意纹理。</p>'+
       '<p>系外行星的表面、云层和色彩均为艺术想象。光带仅表示假设光量偏好。生物适生结论还需要额外的物理和生理约束。</p>');
