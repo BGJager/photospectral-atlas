@@ -413,3 +413,55 @@ nav { gap: clamp(19px, 3vw, 54px); }
   #planetStrip button { min-width:0; padding:4px 1px; font-size:11px; flex:1 0 32px; }
   #planetStrip button :is(img,canvas) { width:24px; height:24px; }
 }
+
+/* The nearby-volume chart uses the same sky with a gentler exposure. */
+#spaceSky { opacity:.64; filter:saturate(.62); }
+.starMap #spaceSky { opacity:.89; filter:saturate(.82); }
+.starMap #viewport::before {
+  background:radial-gradient(ellipse at 64% 52%,#1b41542e,transparent 64%),
+             linear-gradient(90deg,#010305ce,transparent 41%);
+}
+.starMap #mapList {
+  border:0; border-left:1px solid #a4bed53d; border-radius:0; padding:0 6px;
+  box-shadow:none; background:linear-gradient(90deg,#07101aba,transparent);
+  backdrop-filter:none;
+}
+#mapList button { font-size:15px; gap:11px; transition:background .18s; border-radius:3px; }
+#mapList button canvas { width:34px; height:34px; }
+#mapList button small { color:#abb8c7; font-size:13px; font-variant-numeric:tabular-nums; }
+#mapList button:is(:hover,:focus-visible,[aria-current=true]) {
+  color:#ffe3b7; background:linear-gradient(90deg,#a36c302e,transparent); box-shadow:inset 2px 0 #efc389;
+}
+#universe.starMap .marker span {
+  display:grid; gap:4px; text-align:center; background:transparent; color:#e7f0f9;
+  text-shadow:0 1px 3px #000,0 0 7px #020408,0 0 10px #020408;
+  line-height:1.2; padding:4px 6px; border:0; letter-spacing:.025em;
+}
+#universe.starMap .marker.homeStar span::before { content:none; }
+.starMap .marker small { color:#abbcd0; font:12px/1.2 var(--mono); letter-spacing:0; }
+#universe.starMap .marker:is(.lit,:hover,:focus-visible) span { color:#ffdda4; }
+#universe.starMap .marker:is(.lit,:hover,:focus-visible) small { color:#debc91; }
+.orbitClock {
+  position:absolute; z-index:2; pointer-events:auto; font:14px/1.2 var(--mono);
+  background:#080d15bb; border:1px solid #d3dfed2b; border-radius:6px;
+  height:36px; padding:0 11px; color:#cdd6e0; white-space:nowrap;
+}
+.orbitClock:hover { color:var(--accent); border-color:#e4c99f70; }
+#detailClock { top:32px; right:var(--hud); }
+#mapClock { right:var(--hud); bottom:22px; }
+.minimal .orbitClock { display:none; }
+@media (max-width:1080px) {
+  #mapClock { top:74px; bottom:auto; }
+}
+@media (max-width:820px) {
+  #universe.starMap .marker span { font-size:13px; padding:3px; }
+  .starMap .marker small { display:none; }
+  #universe.starMap #viewport { height:clamp(408px,104vw,550px); }
+  .starMap #viewport::before { background:radial-gradient(ellipse at 50% 50%,#1b41542e,transparent 74%); }
+  .starMap #mapList { background:transparent; padding:4px 0; border-left:none; border-top:1px solid #c8d9ee28; }
+  #mapList button { font-size:14px; gap:4px; }
+  #mapList button canvas { width:31px; height:31px; }
+  #detailClock { top:53px; right:var(--hud); }
+  #mapClock { top:1px; left:var(--hud); right:auto; }
+  .orbitClock { height:31px; padding:0 9px; font-size:13px; }
+}

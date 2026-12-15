@@ -22,6 +22,7 @@
   <script defer src="assets.js"></script>
   <script defer src="solar.js"></script>
   <script defer src="halpha.js"></script>
+  <script defer src="stellar-gl.js"></script>
   <script defer src="lighting.js"></script>
   <script defer src="orbit-world.js"></script>
   <script defer src="motion.js"></script>
@@ -80,6 +81,7 @@
       <canvas id="scene" role="img" tabindex="0" aria-label="三维轨道图，拖动或用方向键旋转，滚轮或加减键缩放，按 0 复位"></canvas>
       <button id="starDetail" aria-label="查看恒星特写" title="查看恒星特写"></button>
       <div id="markers"></div>
+      <button class="orbitClock" id="mapClock" hidden></button>
       <div id="solarNav" role="group" aria-label="太阳系观测范围" hidden>
         <button data-range="inner">内太阳系</button>
         <button data-range="planets">八大行星</button>
@@ -112,6 +114,7 @@
     </div>
     <section id="inspection" aria-label="天体特写" hidden>
       <button id="exitPortrait">返回轨道</button>
+      <button class="orbitClock" id="detailClock" hidden></button>
       <div id="viewTools">
         <label class="pairControl"><span>同框</span><select id="companion" aria-label="选择同框天体"></select></label>
         <button id="readPanel" aria-expanded="true" aria-controls="bodyPanel">收起资料</button>

@@ -72,8 +72,8 @@ window.orbitWorld = (() => {
     return at;
   }
 
-  // Freeze the current simulation instant for inspection. Keep all positions,
-  // including bodies outside the overview selection. Load maps only if visible.
+  // One instant of the shared clock. Reproject from this same instant in
+  // both views, including bodies outside the current overview selection.
   function snapshot(state,hosts,systems,scale) {
     const host=hosts[state.host];
     const entries=[];
@@ -131,7 +131,7 @@ window.orbitWorld = (() => {
       uranus:'titania',neptune:'triton',mars:'deimos',pluto:'charon'};
     const neighbour=preferred[target.body.art];
     const primary=target.body.moon ? target.parent : neighbour && companions.find(e=>e.body.id===neighbour);
-    return {entries,target,star,light,companions,primary};
+    return {days:state.days,entries,target,star,light,companions,primary};
   }
 
   // Turn the camera, never the light source. At full or new phase the previous

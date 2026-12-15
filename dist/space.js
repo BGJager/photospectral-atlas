@@ -64,6 +64,8 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   const periodLabel=p=>p.years ? p.years+' 年' : p.period+' 天';
   const planetLabel=p=>p.name+' · '+distanceLabel(p);
   const playButton = $('run');
+  const alternateClocks=[$('detailClock'),$('mapClock')];
+  let fixedRate=false;
   const rateOptions = [.02,.1,.2,.5,1,4,5,20,100,500,1000,2000,5000];
   const pair=window.ALPHA_ORBIT;
   const binaryInfo='<p>两颗恒星绕共同质心公转，十字标记质心。双星周期 '+pair.periodYears+' 年，轨道偏心率 '+pair.eccentricity+
@@ -72,13 +74,18 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     link(pair.source,'Akeson 等（2021）表 8')+'</p>';
 
   function play(value) {
-    state.playing = Boolean(value && !state.hidden && !state.map);
+    state.playing = Boolean(value && !state.hidden);
     playButton.title = state.playing ? '暂停公转' : '播放公转';
     playButton.setAttribute('aria-label',playButton.title);
     playButton.innerHTML = icon(state.playing?'pause':'play');
+    for (const clock of alternateClocks) {
+      clock.title=playButton.title;
+      clock.setAttribute('aria-label',playButton.title);
+    }
     scene.schedule();
   }
   playButton.onclick = ()=>play(!state.playing);
+  for (const clock of alternateClocks) clock.onclick=playButton.onclick;
   $('scrub').oninput=event=>{
     play(false);
     state.days=Number(event.target.value);
@@ -88,19 +95,21 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     state.days=0;
     $('elapsed').textContent='+0.00 天';
   };
-  function setRate(rate) {
+  function setRate(rate,explicit=false) {
+    if (!explicit && fixedRate) return;
+    if (explicit) fixedRate=true;
     state.rate=rate;
     $('rate').textContent=rate+' 天/秒';
     $('rate').title='设置模拟速度';
   }
   $('rate').onclick=()=>{
-    modal('公转演示速度','<p>每秒推进的模拟天数。下方时间条可拖动，选中行星后以它的一个周期为范围。初始相位为示意。</p><div class="rateGrid"></div>');
+    modal('公转演示速度','<p>各恒星系共用模拟天数。默认速度随轨道尺度调整，手动选择后跨系统沿用。下方时间条可拖动，选中行星后以它的一个周期为范围。初始相位为示意。</p><div class="rateGrid"></div>');
     const grid=$('detailBody').querySelector('.rateGrid');
     for(const speed of rateOptions) {
       const button=document.createElement('button');
       button.textContent=speed+' 天/秒';
       button.setAttribute('aria-pressed',state.rate===speed);
-      button.onclick=()=>{setRate(speed);$('details').close();};
+      button.onclick=()=>{setRate(speed,true);$('details').close();};
       grid.append(button);
     }
   };
@@ -110,7 +119,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     if (state.map) {
       state.linear=!state.linear;
       showScale();
-      scene.reset();
+      scene.schedule();
       return;
     }
     const options=[
@@ -161,9 +170,9 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   }
   $('scaleMode').onclick=toggleScale;
   $('align').onclick=()=>{
+    scene.rememberView();
     state.aligned=!state.aligned;
     state.measured=false;
-    play(false);
     if (state.picked && !currentHost().planets.some(p=>p.id===state.picked)) state.picked=null;
     buildStrip();
     renderView();
@@ -208,11 +217,10 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   }
   function navigate(destination,fromZoom=false) {
     if (destination==='detail') showPortrait(lockedPlanet(),fromZoom);
-    if (destination==='back') closePortrait();
-    if (destination==='map' || destination==='system') toggleMap();
+    if (destination==='back') closePortrait(fromZoom);
+    if (destination==='map' || destination==='system') toggleMap(fromZoom);
   }
   function showPortrait(planet,fromZoom=false) {
-    play(false);
     const host=currentHost();
     const subject=planet || state.parent || host;
     if ($('universe').classList.contains('minimal')) $('clearSky').click();
@@ -225,6 +233,8 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     }
     const switching=state.inspecting;
     state.inspecting=true;
+    $('detailClock').hidden=false;
+    $('mapClock').hidden=true;
     $('universe').classList.add('inspecting');
     $('inspection').inert=false;
     $('inspection').hidden=false;
@@ -253,19 +263,21 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     syncLock();
     scene.focus(true,switching,fromZoom);
     const focus=switching?$('portraitStrip').querySelector('[aria-pressed=true]'):$('exitPortrait');
-    focus.focus({preventScroll:true});
-    if (matchMedia('(max-width:820px)').matches) $('viewport').scrollIntoView({block:'nearest'});
+    if (!fromZoom) {
+      focus.focus({preventScroll:true});
+      if (matchMedia('(max-width:820px)').matches) $('viewport').scrollIntoView({block:'nearest'});
+    }
   }
-  function closePortrait() {
+  function closePortrait(fromZoom=false) {
     if (!state.inspecting) return;
     state.inspecting=false;
     $('universe').classList.remove('inspecting');
     $('inspection').inert=true;
-    scene.focus(false);
+    scene.focus(false,false,fromZoom);
     renderView(true);
     $('scene').focus({preventScroll:true});
   }
-  $('exitPortrait').onclick=closePortrait;
+  $('exitPortrait').onclick=()=>closePortrait();
   $('starDetail').onclick=()=>showPortrait(null);
   function bodyDetail(planet) {
     const card=$('planetInfo');
@@ -304,6 +316,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       return;
     }
     if (currentHost().binary) {
+      scene.releaseLock(true);
       state.host=id;
       renderView(true);
       for (const b of $('planetStrip').children) b.setAttribute('aria-pressed',b.dataset.id===id);
@@ -312,7 +325,6 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     scene.releaseLock(true);
     state.picked = id===state.picked ? null : id;
     setScrubPeriod();
-    if (state.picked) play(false);
     bodyDetail(lockedPlanet());
     syncLock();
     scene.schedule();
@@ -359,7 +371,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   }
   function setRange(range) {
     if (state.range===range && !state.parent) return;
-    play(false);
+    scene.rememberView();
     const previousView=state.parent?solarView:scene.angles();
     state.parent=null;
     state.range=range;
@@ -381,11 +393,11 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   let beforeMoons,solarView;
   function enterMoons(parent) {
     if (state.inspecting) closePortrait();
-    play(false);
+    scene.rememberView();
     if (!state.parent) {
-      const {range,aligned,measured,picked,rate,linear,physical}=state;
+      const {range,aligned,measured,picked,linear,physical}=state;
       solarView=scene.angles();
-      beforeMoons={range,aligned,measured,picked,rate,linear,physical};
+      beforeMoons={range,aligned,measured,picked,linear,physical};
       if (state.bodies.includes(parent)) beforeMoons.picked=parent.id;
     }
     Object.assign(state,{parent,picked:null,aligned:false,measured:false,linear:state.physical});
@@ -395,10 +407,10 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     renderView();
     scene.fade();
   }
-  function leaveMoons() {
-    play(false);
+  function leaveMoons(fromZoom=false) {
+    scene.rememberView(fromZoom);
     Object.assign(state,beforeMoons,{parent:null});
-    setRate(state.rate);
+    setRate(fields[state.range].rate);
     buildStrip();
     renderView(false,solarView);
   }
@@ -456,6 +468,13 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     node.replaceChildren();
     for (const [id,h] of Object.entries(hosts)) {
       const button=document.createElement('button');
+      if (node===$('mapList')) {
+        button.dataset.host=id;
+        if (id===state.host) button.setAttribute('aria-current','true');
+        const highlight=value=>{state.hover=value;scene.schedule();};
+        button.onpointerenter=button.onfocus=()=>highlight(id);
+        button.onpointerleave=button.onblur=()=>highlight(null);
+      }
       button.innerHTML='<canvas width="100" height="100"></canvas><span>'+h.name+
         '</span><small>'+(h.pc?h.pc.toFixed(2)+' pc':'原点')+'</small>';
       window.paintStar(button.querySelector('canvas'),h.art);
@@ -645,9 +664,9 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     const extra=host.paper?link(host.paper,'原论文'):link(host.periodSource,'恒星公转周期表');
     return '<p>'+host.note+' '+link(host.source,host.citation)+' · '+extra+'</p>'+(host.binary?binaryInfo:'');
   }
-  const mapNote='<p>太阳为原点。赤经、赤纬与距离确定三维位置，细虚线连接至赤道参考面。环线标记参考面上的距离，10 pc 圈以金色显示。近邻目录沿用各条目的参考历元，未自行外推到今天。半人马座 α A/B 在此比例下几乎重合，可用列表分别进入。</p>';
+  const mapNote='<p>太阳为原点。赤经、赤纬与距离确定三维位置。环线、星下垂线与刻度是赤道参考面上的距离示意，金圈标记 10 pc。亮点大小和辉光便于定位，背景星尘仅作示意。近邻目录沿用各条目的参考历元，未自行外推到今天。半人马座 α A/B 在此比例下几乎重合，可用列表分别进入。</p>';
   const solarNotes='<h3>黄道参考面与卫星</h3><p>太阳系以 J2000 平黄道面为水平面，画面角度表示镜头相对参考面的仰角。点击「黄道侧视」沿黄道面观察。侧视时平面光带的投影接近零。月球轨道倾角相对黄道面，其他卫星相对主天体赤道面。卫星的相位、升交点和近心点方向用于演示，海卫一按大于 90° 的倾角逆行。局部轨道总览采用示意平行光，特写使用日心方向。冥卫一按冥王星中心距绘制。</p>'+
-    '<p>特写保留同一时刻的天体位置。滚轮沿当前方向拉近。直接点「特写」时，默认视角下的部分目标会自动同框。拖动可绕目标环视，选择「同框」会转向另一颗天体。主天体的赤道方向参考 '+link('https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc','NAIF PCK00011')+' 在 J2000 的自转极。全景中的卫星间距单独压缩，真实比例下与行星共用标尺。月面朝向、自转相位、表面光照和背景星空为示意。</p>'+
+    '<p>特写与全景共用模拟时钟。滚轮沿当前方向拉近。直接点「特写」时，默认视角下的部分目标会自动同框。拖动可绕目标环视，选择「同框」会转向另一颗天体。主天体的赤道方向参考 '+link('https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc','NAIF PCK00011')+' 在 J2000 的自转极。全景中的卫星间距单独压缩，真实比例下与行星共用标尺。月面朝向、自转相位、表面光照和背景星空为示意。</p>'+
     '<p>卫星轨道见 NASA 行星资料表 · '+Object.values(systems).map(({parent})=>link(solar.moonReferences[parent.id],parent.name)).join(' · ')+
     '。半径见 '+link(solar.satelliteRadii,'JPL 卫星物理参数')+'。半径和距离换算采用 '+link('https://ssd.jpl.nasa.gov/astro_par.html','1 AU = 149,597,870.7 km')+'。</p>'+
     '<h3>主带与海王星外天体</h3><p>主带粒子取 2.1–3.3 AU，'+link('https://science.nasa.gov/solar-system/kuiper-belt/facts/','柯伊伯带主体')+'取 30–50 AU。两条带的点数、厚度和分布为视觉示意。虚线表示有独立轨道资料的小天体。阋神星属于离散盘。</p>'+
@@ -665,7 +684,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   $('stripInfo').onclick=mapHelp;
   function sources() {
     const rows=Object.values(hosts).map(host=>'<details><summary>'+host.name+' · '+host.planets.length+' 颗</summary>'+provenance(host)+'</details>');
-    modal('星图数据来源 · v0.6','<h3>恒星和行星</h3><p>2026-12-15 核对 NASA 系外行星档案和 JPL 行星参数。行星计数仅含已确认行星，矮行星、小行星和卫星另列。轨道表显示文献中心值，误差与备选解见原始资料。</p>'+rows.join('')+
+    modal('星图数据来源 · v0.7 预览','<h3>恒星和行星</h3><p>2026-12-15 核对 NASA 系外行星档案和 JPL 行星参数。行星计数仅含已确认行星，矮行星、小行星和卫星另列。轨道表显示文献中心值，误差与备选解见原始资料。</p>'+rows.join('')+
       '<p>太阳邻域采用 '+link(censusUrl,'Reylé 等（2021）表 A.1')+' 的天球坐标和视差。TRAPPIST-1 位于 10 pc 外，采用 NASA 档案坐标及 '+link('https://academic.oup.com/view-large/403121406','距离表')+' 的 12.43 pc。</p>'+
       '<h3>光子谱与整细胞吸收谱</h3>'+spectrumSources()+
       '<p>太阳、比邻星、TRAPPIST-1 的示意光带使用 5 条吸收谱对应的 15 个历史相容度。巴纳德星、GJ 411 和波江座 ε 仅演示随距离变化的光量。</p>'+
@@ -683,6 +702,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     $('universe').classList.toggle('starMap',inMap);
     $('universe').classList.toggle('noClock',inMap);
     $('mapList').hidden=!inMap;
+    $('mapClock').hidden=!inMap && !state.aligned;
     $('simulation').hidden=inMap;
     $('stripInfo').querySelector('span').textContent=host.binary?'双星轨道示意':state.host==='sun'?'JPL 椭圆轨道':'圆轨道示意';
     $('infoCard').hidden=inMap||Boolean(host.anchor);
@@ -728,39 +748,51 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     else scene.rebuild(previousView);
   }
   const defaultLinear = id=>id==='proxima';
-  function enter(id) {
-    if (state.map) scene.crossfade(false,id);
-    if (hosts[id].binary) state.aligned=false;
-    state.measured=state.measured && !!radiusKm[id];
-    Object.assign(state,{host:id,hidden:false,map:false,picked:null,parent:null,range:'planets',
-      linear:defaultLinear(id),physical:false,days:0});
-    play(false);
-    $('elapsed').textContent='+0.00 天';
-    setRate({sun:20,proxima:.5,trappist1:.2,barnard:.2,epsilon:100,gj411:1,alphaA:1000,alphaB:1000}[id]);
-    buildStrip();
-    renderView();
+  const hostViews=new Map();
+  function hostSettings() {
+    if (state.parent) return beforeMoons;
+    const {range,aligned,measured,picked,linear,physical}=state;
+    return {range,aligned,measured,picked,linear,physical};
   }
   let returnState;
-  function toggleMap() {
+  function enter(id) {
+    const initialized=Boolean(state.span);
+    state.hidden=false;
+    if (state.map && id===state.host) return toggleMap();
+    if (initialized) {
+      hostViews.set(state.host,state.map ? returnState : hostSettings());
+      if (state.map) scene.crossfade(false,id);
+      else scene.rememberView();
+    }
+    const settings=hostViews.get(id) || {range:'planets',aligned:false,measured:false,
+      picked:null,linear:defaultLinear(id),physical:false};
+    Object.assign(state,settings,{host:id,map:false,parent:null});
+    setRate({sun:fields[state.range].rate,proxima:.5,trappist1:.2,barnard:.2,epsilon:100,gj411:1,alphaA:1000,alphaB:1000}[id]);
+    if (!initialized) play(false);
+    buildStrip();
+    renderView();
+    if (initialized && !returnState) scene.fade();
+    returnState=null;
+  }
+  function toggleMap(fromZoom=false) {
     if (state.inspecting) closePortrait();
     if (state.parent) {
-      leaveMoons();
+      leaveMoons(fromZoom);
       return;
     }
     if ($('universe').classList.contains('minimal')) $('clearSky').click();
-    scene.crossfade(!state.map);
+    scene.crossfade(!state.map,state.host,fromZoom);
     if (state.map) {
       Object.assign(state,returnState,{map:false});
+      returnState=null;
     } else {
-      const {aligned,measured,linear,picked,physical}=state;
-      returnState={aligned,measured,linear,picked,physical};
+      returnState=hostSettings();
       Object.assign(state,{map:true,aligned:false,measured:false,linear:false,physical:false,picked:null});
     }
-    play(false);
     buildStrip();
     renderView();
   }
-  $('backMap').onclick=toggleMap;
+  $('backMap').onclick=()=>toggleMap();
   enter(state.host);
   return {
     current:()=>state.host,enter,toggleMap,sources,

@@ -6,7 +6,18 @@ window.spheres = (() => {
   const materials = new Map();
   const aliases = {alphaA:'sun',alphaB:'k',barnard:'m',gj411:'m'};
   const offsets = {earth:-1.1,jupiter:-1.17,alphaA:2.3,alphaB:-1.8,barnard:-1.69,gj411:3.15};
-  const lights = {halpha:'255,105,43',euv:'255,97,28',sun:'255,211,139',k:'255,173,97',m:'255,117,63',late:'255,87,45'};
+  // Display colours at high exposure. Planet illumination and the research
+  // data use their own inputs and are independent of the observer's zoom.
+  const lights = {halpha:'255,177,76',euv:'255,97,28',sun:'255,211,139',k:'255,173,97',m:'255,117,63',late:'255,87,45'};
+  const distant = {
+    halpha:[255,243,212], euv:[255,104,47], sun:[255,248,230],
+    k:[255,222,171], m:[255,174,120], late:[255,137,87]
+  };
+
+  function exposureAt(radius) {
+    const t=Math.max(0,Math.min(1,(radius-8)/164));
+    return .96 * (1 - t*t*(3-2*t));
+  }
   // Polar / equatorial axis ratios from the eight NASA model meshes.
   const flattening={earth:.996647,mars:.994111,jupiter:.935126,saturn:.902038,
     uranus:.977073,neptune:.982919};
@@ -75,12 +86,13 @@ window.spheres = (() => {
   }
 
   // Each corona filament is anchored at a fixed stellar latitude and longitude.
-  const filaments = Array.from({length:1150},(_,i)=>{
-    const y = 1-(2*i+1)/1150;
+  const filamentCount=720;
+  const filaments = Array.from({length:filamentCount},(_,i)=>{
+    const y = 1-(2*i+1)/filamentCount;
     const phi=i*2.39996323;
     const length=Math.sqrt(1-y*y);
     const irregular=.5+.5*Math.sin(13*phi+y*26)*Math.cos(phi*7-y*11);
-    return {y,x:length*Math.cos(phi),z:length*Math.sin(phi),size:.03+.24*irregular**3};
+    return {y,x:length*Math.cos(phi),z:length*Math.sin(phi),size:.011+.21*irregular**6};
   });
   // Zooming does not change the projected longitudes. Cache the radial glow
   // separately from the rotating filaments so each frame composites two layers.
@@ -92,7 +104,7 @@ window.spheres = (() => {
     const ctx=disk.getContext('2d');
     const colour=lights[key];
     const gradient=ctx.createRadialGradient(320,320,0,320,320,320);
-    for(const [d,alpha] of [[0,.9],[.975,.86],[1,.82],[1.045,.52],[1.15,.3],[1.44,.14],[2.05,.066],[3.6,.021],[6.5,0]]) {
+    for(const [d,alpha] of [[0,.97],[.975,.95],[1,.87],[1.03,.59],[1.11,.31],[1.36,.15],[1.96,.077],[3.6,.025],[6.5,0]]) {
       gradient.addColorStop(d/6.5,'rgba('+colour+','+alpha+')');
     }
     ctx.fillStyle=gradient;
@@ -102,24 +114,29 @@ window.spheres = (() => {
   }
 
   function corona(target,key,r,azimuth,tilt,roll,frame) {
+    target.save();
+    target.globalAlpha *= key==='euv' ? .26 : .54 + .46*exposureAt(r);
     target.drawImage(glow(key),-6.5*r,-6.5*r,13*r,13*r);
-    if (r<=17) return;
+    target.restore();
+    // Observations have no invented loops or added surface granulation.
+    if (key==='halpha' || key==='euv' || r<=17) return;
     const signature=[azimuth,tilt,roll].join('|');
     if (frame.coronaView!==signature) {
       frame.coronaView=signature;
       if (!frame.arcs) {
         frame.arcs=document.createElement('canvas');
-        frame.arcs.width=frame.arcs.height=640;
+        frame.arcs.width=frame.arcs.height=960;
       }
       const colour=lights[key];
       const ctx=frame.arcs.getContext('2d');
-      ctx.clearRect(0,0,640,640);
+      ctx.clearRect(0,0,960,960);
       ctx.save();
-      ctx.translate(320,320);
+      ctx.translate(480,480);
       ctx.rotate(roll);
-      ctx.scale(250,250);
+      ctx.scale(375,375);
       const ca=Math.cos(azimuth), sa=Math.sin(azimuth), ct=Math.cos(tilt), st=Math.sin(tilt);
       ctx.lineCap='round';
+      ctx.globalCompositeOperation='lighter';
       for (const tip of filaments) {
         const z=tip.x*sa+tip.z*ca;
         const depth=z*ct+tip.y*st;
@@ -127,12 +144,21 @@ window.spheres = (() => {
         const x=tip.x*ca-tip.z*sa;
         const y=z*st-tip.y*ct;
         const h=tip.size;
-        ctx.strokeStyle='rgba('+colour+','+(.15*(1-Math.abs(depth)*2))+')';
-        ctx.lineWidth=.004+Math.abs(tip.y)*.012;
-        ctx.beginPath();
-        ctx.moveTo(x*.975,y*.975);
-        ctx.quadraticCurveTo(x*(1+h)-.038*y,y*(1+h)+.038*x,x-.071*y,y+.071*x);
-        ctx.stroke();
+        if (h<depth*depth*.5) continue;
+        const width=.015+h*.45;
+        const opacity=.29*(1-Math.abs(depth)*2);
+        ctx.strokeStyle='rgba('+colour+','+opacity+')';
+        // Narrow nested arcs share footpoints and twist towards their apex.
+        for (let strand=0;strand<3;strand++) {
+          const height=1+h*(1.3-.16*strand);
+          const bend=width*(1.32-strand*.1);
+          ctx.lineWidth=strand===0 ? .0035 : .002;
+          ctx.beginPath();
+          ctx.moveTo(x*.985+y*width,y*.985-x*width);
+          ctx.bezierCurveTo(x*height+y*bend,y*height-x*bend,
+            x*height-y*bend*.58,y*height+x*bend*.58,x*.985-y*width,y*.985+x*width);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -174,7 +200,7 @@ window.spheres = (() => {
     const first=a+(b-a)*(x-left);
     return first+(c+(d-c)*(x-left)-first)*(y-low);
   }
-  function drawHydrogen(pixels,idx,value,mu) {
+  function drawHydrogen(pixels,idx,value,mu,exposure) {
     if (!value) {
       pixels[idx]=59;
       pixels[idx+1]=59;
@@ -184,15 +210,16 @@ window.spheres = (() => {
     // Display stretch around the quiet Sun. The map was limb-corrected at
     // source. This gentle edge falloff only conveys the shape of the sphere.
     const v=Math.asinh((value-14980)/310);
-    const limb=.73+.27*Math.sqrt(mu);
-    pixels[idx]=Math.max(28,Math.min(255,240+52*v))*limb;
-    pixels[idx+1]=Math.max(6,99+57*v+11*Math.max(0,v)**2)*limb;
-    pixels[idx+2]=Math.max(3,33+21*v+23*Math.max(0,v)**2)*limb;
+    const limb=(.73+.27*Math.sqrt(mu))*(1-exposure);
+    const bright=Math.max(0,v)**2;
+    pixels[idx]=Math.max(25,Math.min(255,244+61*v))*limb+exposure*distant.halpha[0];
+    pixels[idx+1]=Math.max(6,Math.min(255,132+68*v+6*bright))*limb+exposure*distant.halpha[1];
+    pixels[idx+2]=Math.max(3,Math.min(255,36+33*v+19*bright))*limb+exposure*distant.halpha[2];
   }
 
   function shade(buffer, map, view, star, ring, atmosphere, extent) {
     const n=buffer.width, pixels=buffer.data;
-    const {azimuth,tilt,roll,bearing,phase,host}=view;
+    const {azimuth,tilt,roll,bearing,phase,host,exposure,distantColour}=view;
     const cr=Math.cos(roll),sr=Math.sin(roll),st=Math.sin(tilt),ct=Math.cos(tilt);
     const transverse=Math.sqrt(Math.max(0,1-phase*phase));
     const lx=Math.cos(bearing)*transverse, ly=Math.sin(bearing)*transverse;
@@ -229,23 +256,37 @@ window.spheres = (() => {
           alpha=Math.min(1,edgeDistance*.5*scale+.35);
           if (measured) {
             const value=haIntensity(measured,(.75-longitude/tau)%1,north);
-            drawHydrogen(pixels,idx,value,nz);
+            drawHydrogen(pixels,idx,value,nz,exposure);
             pixels[idx+3]=alpha*255;
             continue;
           }
           const latitude=Math.asin(Math.min(1,Math.max(-1,north/q)));
-          const tx=Math.floor(((.75-longitude/tau)%1)*width);
-          const ty=Math.min(height-1,Math.floor((.5-latitude/Math.PI)*height));
+          const sx=((.75-longitude/tau)%1)*width;
+          const sy=(.5-latitude/Math.PI)*height;
+          const tx=Math.floor(sx), ty=Math.min(height-1,Math.floor(sy));
           const i=4*(ty*width+tx);
           red=surface ? surface[i] : star ? 255 : 162;
           green=surface ? surface[i+1] : star ? 160 : 148;
           blue=surface ? surface[i+2] : star ? 74 : 137;
+          // Prevent blocky enlarged texture samples when inspecting a planet.
+          if (surface && width < scale*tau && !view.fast) {
+            const fx=sx-.5, fy=Math.max(0,sy-.5);
+            const x0=Math.floor(fx), y0=Math.floor(fy);
+            const dx=fx-x0, dy=fy-y0;
+            const left=(x0+width)%width, right=(x0+1)%width;
+            const top=y0*width, bottom=Math.min(height-1,y0+1)*width;
+            const a=4*(top+left), b=4*(top+right), c=4*(bottom+left), d=4*(bottom+right);
+            const wa=(1-dx)*(1-dy), wb=dx*(1-dy), wc=(1-dx)*dy, wd=dx*dy;
+            red=wa*surface[a]+wb*surface[b]+wc*surface[c]+wd*surface[d];
+            green=wa*surface[a+1]+wb*surface[b+1]+wc*surface[c+1]+wd*surface[d+1];
+            blue=wa*surface[a+2]+wb*surface[b+2]+wc*surface[c+2]+wd*surface[d+2];
+          }
           if (star && view.key!=='euv') {
-            const limb=.72+.34*nz;
-            const edge=Math.pow(1-nz,5);
-            red=red*limb+12+65*edge;
-            green=green*limb+7+69*edge;
-            blue=blue*limb+4+46*edge;
+            const limb=(.62+.43*nz)*(1-exposure);
+            const edge=Math.pow(1-nz,6)*(1-exposure);
+            red=red*limb+59*edge+distantColour[0]*exposure;
+            green=green*limb+41*edge+distantColour[1]*exposure;
+            blue=blue*limb+18*edge+distantColour[2]*exposure;
           } else if (!star) {
             const normalLength=Math.sqrt(1+k*(1+k)*north*north);
             const pointLight=planarLight+nz*phase;
@@ -287,11 +328,13 @@ window.spheres = (() => {
     }
   }
 
-  function clampResolution(ideal) {
-    if (ideal<=48) return 48;
-    if (ideal<=96) return 96;
-    if (ideal<=192) return 192;
-    return 320;
+  // Discrete levels avoid reallocating buffers at every wheel event.
+  function renderSize(ideal,fast,gpu) {
+    const cap=gpu ? (fast ? 1024 : 2048) : (fast ? 384 : 1120);
+    for (const level of [48,80,112,160,224,288,384,512,672,848,1024,1344,1664]) {
+      if (ideal<=level) return Math.min(cap,level);
+    }
+    return cap;
   }
 
   function painter(redraw) {
@@ -305,33 +348,36 @@ window.spheres = (() => {
       const tilt=camera.tilt+(ring && !camera.local ? .36 : 0);
       const roll=(camera.roll||0)+(ring && !camera.local ? -.25 : 0);
       const ideal=2*r*extent*(camera.dpr||1)*1.28;
-      const size=camera.fast ? clampResolution(ideal) : Math.min(780,Math.max(38,2*Math.ceil(ideal/2)));
       const levels=key==='halpha' ? null : material(key,redraw);
-      const map=levels?.find(level=>level.width<=size*3/extent) || levels?.at(-1);
-      const signature=[size,!!map,azimuth,tilt,roll,bearing,phase,host].join('|');
+      const source=key==='halpha' ? gongMap() : levels?.[0];
+      const renderer=star && source && r>24 && window.atlasStellarGL?.();
+      const size=renderSize(ideal,camera.fast,renderer);
+      const exposure=star && key!=='euv' ? Math.round(exposureAt(r)*100)/100 : 0;
+      // A changing planet phase never invalidates its host's cached disk.
+      const illumination=star ? exposure : [bearing,phase,host].join(':');
+      const signature=[size,!!source,!!renderer,camera.fast,azimuth,tilt,roll,illumination].join('|');
       if (!frames.has(type)) frames.set(type,{canvas:document.createElement('canvas')});
       const frame=frames.get(type);
       if (frame.signature!==signature) {
         frame.signature=signature;
-        if (size!==frame.canvas.width || !frame.buffer) {
+        const view={key,azimuth,tilt,roll,bearing,phase,host,exposure,
+          distantColour:distant[key],fast:camera.fast};
+        if (size!==frame.canvas.width || !frame.ctx) {
           frame.canvas.width=frame.canvas.height=size;
           frame.ctx=frame.canvas.getContext('2d');
-          frame.buffer=frame.ctx.createImageData(size,size);
-        } else frame.buffer.data.fill(0);
-        shade(frame.buffer,map,{key,azimuth,tilt,roll,bearing,phase,host},star,ring,atmospheres[key],extent);
-        frame.ctx.putImageData(frame.buffer,0,0);
+          frame.buffer=null;
+        }
+        if (!renderer || !renderer(frame.ctx,source,view,size,extent)) {
+          const map=levels?.find(level=>level.width<=size*3/extent) || levels?.at(-1);
+          if (!frame.buffer) frame.buffer=frame.ctx.createImageData(size,size);
+          else frame.buffer.data.fill(0);
+          shade(frame.buffer,map,view,star,ring,atmospheres[key],extent);
+          frame.ctx.putImageData(frame.buffer,0,0);
+        }
       }
       ctx.save();
       ctx.translate(x,y);
-      if (key==='halpha') {
-        const glow=ctx.createRadialGradient(0,0,r*.96,0,0,2.75*r);
-        glow.addColorStop(0,'#ff713e60');
-        glow.addColorStop(.12,'#ff542327');
-        glow.addColorStop(.42,'#ff421410');
-        glow.addColorStop(1,'#fa381300');
-        ctx.fillStyle=glow;
-        ctx.fillRect(-3*r,-3*r,r*6,r*6);
-      } else if (star && key!=='euv') corona(ctx,key,r,azimuth,tilt,roll,frame);
+      if (star) corona(ctx,key,r,azimuth,tilt,roll,frame);
       const edge=r*extent;
       ctx.drawImage(frame.canvas,-edge,-edge,2*edge,2*edge);
       ctx.restore();

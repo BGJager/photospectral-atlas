@@ -15,6 +15,16 @@ window.atlasMotion = (() => {
     return Math.max(1.6,Math.min(fieldLimit,bodyLimit));
   }
 
+  // Continue the same wheel gesture beyond the orbital view. A very small
+  // disc gets more travel than a resolved star without requiring hundreds
+  // of wheel steps to bridge the AU-to-km scale difference.
+  function approachSpan(state,scale,limit) {
+    const selected=state.bodies.find(body=>body.id===state.picked);
+    const radius=selected ? scale.bodyRadius(selected) : scale.central;
+    const apparent=Math.max(1e-6,limit*radius);
+    return Math.min(2.45,.86+.23*Math.max(0,Math.log(.45/apparent)));
+  }
+
   // A short, capped tail follows a one-pointer drag. Integrate the exact
   // exponential so total travel does not depend on the display refresh rate.
   function createInertia() {
@@ -55,5 +65,5 @@ window.atlasMotion = (() => {
     }
     return {stop,sample,release,advance,get moving(){return moving;}};
   }
-  return {zoomLimit,createInertia};
+  return {zoomLimit,approachSpan,createInertia};
 })();

@@ -24,12 +24,15 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
   let lastMotion=0;
   let focusTime=0;
   let focusMix=0;
+  let focusTarget=0;
+  let directFlight=false;
+  let entryZoom=1;
+  let travelSpan=1;
   let pose;
-  let wheelGuard=0;
   let departing=null;
   let pendingFlight=null;
   let hostAnchor;
-  let orbitalCamera;
+  const viewpoints=new Map();
   const viewport=byId('viewport');
   const markerNodes = new Map();
   const paintGlobe=window.spheres.painter(schedule);
@@ -53,18 +56,18 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
   }
 
   // A sparse, distant sky rotates with the viewing direction, not with orbital time.
-  const field=Array.from({length:4700},(_,i)=>{
-    const north=1-2*(i+.5)/4700;
+  const field=Array.from({length:8500},(_,i)=>{
+    const north=1-2*(i+.5)/8500;
     const angle=i*2.39996323+Math.sin(i*375.36)*.06;
     const radius=Math.sqrt(1-north*north);
-    const power=(.5+.5*Math.sin(i*77.188))**10;
+    const power=(.5+.5*Math.sin(i*77.188))**14;
     return {x:radius*Math.cos(angle),y:north,z:radius*Math.sin(angle),power};
   });
   const dome=document.createElement('canvas');
   const night=dome.getContext('2d');
   let previousSky;
   function drawSky(view=camera,cx=width/2,cy=height/2,fov=Math.max(width,height)*.68) {
-    const key=[width,height,ratio,view.azimuth,view.tilt,roll,cx,cy,fov].join(':');
+    const key=[state.map,width,height,ratio,view.azimuth,view.tilt,roll,cx,cy,fov].join(':');
     if (key!==previousSky) {
       previousSky=key;
       sky.style.transform='translate('+(-2*Math.sin(view.azimuth))+'%,'+(2*Math.sin(view.tilt-.54))+'%) scale(1.08)';
@@ -88,14 +91,14 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
         if (!roll && (x < -cx-3 || x > width-cx+3 || y < -cy-3 || y > height-cy+3)) continue;
         const strength=point.power;
         night.fillStyle=point.z>.22?'#f6e7c9':'#d2dfff';
-        night.globalAlpha=.11+.55*strength;
+        night.globalAlpha=(state.map ? .17:.12)+.63*strength;
         night.beginPath();
-        night.arc(x,y,.46+.54*strength,0,tau);
+        night.arc(x,y,.4+.62*strength,0,tau);
         night.fill();
         if (strength>.94) {
-          night.globalAlpha=.08;
+          night.globalAlpha=.085;
           night.beginPath();
-          night.arc(x,y,2.4,0,tau);
+          night.arc(x,y,2.9,0,tau);
           night.fill();
         }
       }
@@ -112,6 +115,16 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     }
     schedule();
   }
+  function viewKey() {
+    if (state.map) return 'map';
+    if (hosts[state.host].binary) return 'alpha';
+    return [state.host,state.parent?.id || state.range,state.aligned].join('/');
+  }
+  function rememberView(fromZoom=false) {
+    // A boundary crossed on the way out is not a useful return framing.
+    const zoom=fromZoom ? 1 : camera.zoom;
+    viewpoints.set(viewKey(),{...angles(),zoom,pan:camera.pan});
+  }
   function reset() {
     inertia.stop();
     previousOrigin=null;
@@ -121,7 +134,9 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     followAmount=0;
     camera.zoom=zoomTarget=1;
     destination=null;
-    focusTime=focusMix=0;
+    focusTime=focusMix=focusTarget=0;
+    directFlight=false;
+    world=pose=aimTarget=null;
     byId('inspection').hidden=true;
     detailZoom=detailTarget=1;
     byId('universe').style.setProperty('--flight',0);
@@ -129,47 +144,52 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     camera.azimuth=state.map ? -.5 : state.host==='sun' && !state.aligned && !state.parent ? .50 : 0;
     camera.tilt = state.map ? .70 : state.aligned ? .21 : defaultTilt();
     camera.pan=0;
-    if (!state.map && orbitalCamera) {
-      if (state.host===orbitalCamera.host) {
-        camera.azimuth=orbitalCamera.azimuth;
-        camera.tilt=orbitalCamera.tilt;
-      }
-      orbitalCamera=null;
-    }
     schedule();
   }
-  // Share one logarithmic zoom rate across wheel, pinch and buttons. The
-  // flight can reverse on the very next event in either direction.
+  // Wheel, pinch, keys and buttons traverse one continuous path: orbital
+  // magnification → approach to the lock point → close-up magnification.
   function zoom(factor) {
     if (factor===1) return;
     inertia.stop();
-    if (state.inspecting) {
-      if (factor<1 && (focusTime<1 || detailTarget*factor<.84)) {
-        navigate('back');
-      } else {
-        detailTarget=clamp(detailTarget*factor,.84,1.33);
-        schedule();
-      }
-      return;
-    }
-    if (focusTime>0 && factor>1) {
-      navigate('detail',true);
-      return;
-    }
     const minimum=state.map ? .5 : .38;
     const scale=window.solarAtlas.scaleFor(state,hosts[state.host]);
-    const maximum=window.atlasMotion.zoomLimit(state,scale);
-    const base=destination && factor<1 ? camera.zoom : zoomTarget;
-    zoomTarget=clamp(base*factor,minimum,maximum);
+    if (directFlight) {
+      // The first wheel event takes over a button-initiated flight in place.
+      focusTarget=focusTime;
+      detailTarget=detailZoom;
+      directFlight=false;
+    }
+    const approaching=focusTime>0 || focusTarget>0;
+    const base=destination ? camera.zoom : zoomTarget;
+    // Changing lock can reduce the new body's limit below the current view.
+    // A zoom-out must always retreat from that view, never enter a close-up.
+    const maximum=approaching ? entryZoom : Math.max(base,window.atlasMotion.zoomLimit(state,scale));
+    const travel=Math.log(base*factor/maximum)+focusTarget*travelSpan+Math.log(detailTarget);
     destination=null;
-    if (factor>1 && zoomTarget===maximum) destination=state.map?'system':'detail';
-    if (!state.map && zoomTarget===minimum) destination='map';
+    if (travel>0 && !state.map) {
+      if (!approaching) prepareFocus(scale,maximum,false);
+      zoomTarget=maximum;
+      focusTarget=Math.min(1,travel/travelSpan);
+      detailTarget=clamp(Math.exp(travel-travelSpan),1,1.33);
+    } else {
+      zoomTarget=clamp(maximum*Math.exp(travel),minimum,maximum);
+      focusTarget=0;
+      detailTarget=1;
+      if (state.map && factor>1 && travel>=0) destination='system';
+      if (!state.map && factor<1 && zoomTarget===minimum) destination='map';
+    }
     schedule();
   }
   function releaseLock(keepDistance=false) {
     inertia.stop();
     follow(false);
     destination=null;
+    if (!state.inspecting) {
+      focusTarget=focusTime=focusMix=0;
+      directFlight=false;
+      world=pose=aimTarget=null;
+      detailZoom=detailTarget=1;
+    }
     if (keepDistance && !state.aligned && camera.zoom>1 && !focusMix) {
       // Preserve framing when the user selects a planet inside a zoomed orbit.
       previousOrigin={x:originX,y:originY};
@@ -228,50 +248,55 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     Object.assign(detailCamera,space.phaseView(world.light,detailCamera,angle));
     schedule();
   }
+  function prepareFocus(scale,zoom,aim,switching=false) {
+    pose=null;
+    detailZoom=detailTarget=1;
+    entryZoom=zoom;
+    travelSpan=window.atlasMotion.approachSpan(state,scale,zoom);
+    if (!switching) {
+      showPanel(true);
+      openMix=0;
+      Object.assign(detailCamera,angles());
+    }
+    world=space.snapshot(state,hosts,systems,scale);
+    companionList();
+    initialAim=aim;
+  }
   function focus(open,switching=false,fromZoom=false) {
+    // On a wheel-driven approach this call only changes the information
+    // panel. Never alter the camera path just because the panel appeared.
+    if (fromZoom) return;
     destination=null;
     aimTarget=null;
     tiltTarget=null;
     inertia.stop();
-    wheelGuard=0;
+    directFlight=true;
+    focusTarget=open?1:0;
     if (open) {
-      const target=state.bodies.find(p=>p.id===state.picked) || state.parent || hosts[state.host];
-      const reversing=!switching && focusTime>0 && world?.target.body===target;
-      if (!reversing) {
-        pose=null;
-        detailZoom=detailTarget=1;
-        if (!switching) {
-          showPanel(true);
-          openMix=0;
-          Object.assign(detailCamera,angles());
-        }
+      if (switching || !focusTime) {
         const scale=window.solarAtlas.scaleFor(state,hosts[state.host]);
-        world=space.snapshot(state,hosts,systems,scale);
-        companionList();
-        initialAim=!fromZoom && camera.zoom<=1.01;
+        zoomTarget=camera.zoom;
+        prepareFocus(scale,camera.zoom,camera.zoom<=1.01,switching);
       }
       if (switching) {
         focusTime=focusMix=1;
         if (!reducedMotion.matches) canvas.animate([{opacity:.58},{opacity:1}],{duration:230});
       }
     } else {
-      // Carry the final viewing direction into the orbital frame. A reversed
-      // approach still has an off-centre origin, so retrace that path instead.
-      if (focusTime===1) Object.assign(camera,detailCamera);
-      // A slightly smaller landing distance keeps a wheel detent from bouncing back.
-      const limit=window.atlasMotion.zoomLimit(state,window.solarAtlas.scaleFor(state,hosts[state.host]));
-      zoomTarget=Math.min(camera.zoom,limit*.92);
+      zoomTarget=entryZoom;
       detailTarget=1;
     }
     schedule();
   }
-  function crossfade(toMap,nextHost=state.host) {
-    if (toMap) orbitalCamera={host:state.host,azimuth:camera.azimuth,tilt:camera.tilt};
-    const from=state.map ? mapPosition(mapTargets.find(p=>p.id===nextHost)).point : hostAnchor;
+  function crossfade(toMap,nextHost=state.host,fromZoom=false) {
+    rememberView(fromZoom);
+    const from=state.map && width ? mapPosition(mapTargets.find(p=>p.id===nextHost)).point : hostAnchor;
     pendingFlight=null;
-    wheelGuard=performance.now()+(reducedMotion.matches?100:580);
     departing?.remove();
-    if (reducedMotion.matches || !canvas.width || !from) return;
+    for (const layer of [canvas,overlay]) {
+      for (const animation of layer.getAnimations()) animation.cancel();
+    }
+    if (reducedMotion.matches || !width || !from) return;
     const original=document.createElement('canvas');
     original.className='departing';
     original.width=canvas.width;
@@ -296,12 +321,15 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     const dx=to.x-from.x, dy=to.y-from.y;
     original.style.transformOrigin=from.x+'px '+from.y+'px';
     canvas.style.transformOrigin=to.x+'px '+to.y+'px';
-    const timing={duration:590,easing:'cubic-bezier(.25,.72,.20,1)'};
+    const timing={duration:470,easing:'cubic-bezier(.25,.72,.20,1)'};
     const fade=original.animate([
       {opacity:1,transform:'none'},
       {opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale('+(toMap ? .22 : 2.1)+')'}
     ],{...timing,fill:'both'});
-    fade.onfinish=()=>original.remove();
+    fade.onfinish=()=>{
+      original.remove();
+      if (departing===original) departing=null;
+    };
     canvas.animate([
       {opacity:0,transform:'translate('+(-dx)+'px,'+(-dy)+'px) scale('+(toMap?1.48:.52)+')'},
       {opacity:1,transform:'none'}
@@ -341,27 +369,40 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     const open=Number(byId('bodyPanel').hidden);
     openMix=blend(openMix,open,ease);
     if (Math.abs(openMix-open)<.002) openMix=open;
-    const dtFocus=reducedMotion.matches?1:dt/(state.physical?920:740);
-    focusTime=clamp(focusTime+(state.inspecting?dtFocus:-dtFocus),0,1);
+    if (focusTime===1 && focusTarget<1) {
+      // Preserve the direction reached by a free orbit around the subject.
+      Object.assign(camera,detailCamera);
+      setCompanion(null);
+    }
+    if (directFlight) {
+      const step=reducedMotion.matches?1:dt/(state.physical?920:740);
+      focusTime+=clamp(focusTarget-focusTime,-step,step);
+      if (focusTime===focusTarget) directFlight=false;
+    } else {
+      focusTime=blend(focusTime,focusTarget,zoomEase);
+      if (Math.abs(focusTime-focusTarget)<.001) focusTime=focusTarget;
+      // Hysteresis for the panel only. The geometry is continuous at both
+      // thresholds and the user can reverse immediately at any point.
+      if (!state.inspecting && focusTime>=.6) navigate('detail',true);
+      if (state.inspecting && focusTime<=.5) navigate('back',true);
+    }
     focusMix=smooth(focusTime);
     if (!focusTime && !state.inspecting) byId('inspection').hidden=true;
-    byId('universe').style.setProperty('--flight',focusMix.toFixed(4));
+    const panelMix=directFlight?focusMix:Number(state.inspecting);
+    byId('universe').style.setProperty('--flight',panelMix.toFixed(4));
     byId('universe').classList.toggle('flying',focusTime>0 && focusTime<1);
   }
   function rotate(x,y) {
     tiltTarget=null;
-    if (state.inspecting) {
+    if (focusTime>0 || state.inspecting) {
       if (companion.value) setCompanion(null);
-      detailCamera.azimuth-=x*.007;
-      detailCamera.tilt=clamp(detailCamera.tilt+y*.006,-Math.PI/2,Math.PI/2);
-    } else if (state.aligned && camera.zoom>1) camera.pan+=x;
-    else camera.azimuth-=x*.006;
-    if (!state.inspecting) {
+      detailCamera.azimuth-=x*.006;
+      detailCamera.tilt=clamp(detailCamera.tilt+y*.005,-Math.PI/2,Math.PI/2);
+    }
+    if (focusTime<1) {
+      if (state.aligned && camera.zoom>1 && !focusTime) camera.pan+=x;
+      else camera.azimuth-=x*.006;
       camera.tilt=clamp(camera.tilt+y*.005,-Math.PI/2,Math.PI/2);
-      if (focusTime>0) {
-        detailCamera.azimuth-=x*.006;
-        detailCamera.tilt=clamp(detailCamera.tilt+y*.005,-Math.PI/2,Math.PI/2);
-      }
     }
     schedule();
   }
@@ -383,13 +424,14 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     camera.distance=state.map ? 5 : 7;
     camera.roll=roll;
     camera.dpr=ratio;
-    camera.fast=!!(slideX || slideY) || inertia.moving || pointers.size>0 || detailTarget!==detailZoom || tiltTarget!==null || camera.zoom!==zoomTarget || (focusMix>0 && focusMix<1);
+    camera.fast=!!(slideX || slideY) || inertia.moving || pointers.size>0 || detailTarget!==detailZoom || tiltTarget!==null || camera.zoom!==zoomTarget || focusTime!==focusTarget;
     originX = left + available*.476;
     originY = top + (height-top-bottom)*.485;
     const fitHeight = (height-top-bottom)*.43 / Math.max(.64, Math.abs(sinTilt)+.065);
     unit = Math.min(available*(compact ? .45:.431), fitHeight) * camera.zoom * (1+followAmount);
     if (state.map) {
-      unit = Math.min(available*.42,(height-57)*.43)*camera.zoom;
+      const fit=compact ? available*.42 : Math.min(available*.435,(height-85)*.46/Math.max(.75,Math.abs(sinTilt)));
+      unit = Math.min(fit,(height-57)*.54)*camera.zoom;
       originY = height*(compact ? .43 : .50);
     } else if (state.host==='proxima' || state.host==='epsilon') {
       unit *= state.host==='proxima' ? .82 : .72;
@@ -538,6 +580,12 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     }
   }
 
+  function lightTint(type) {
+    if (type==='late') return '255,105,69';
+    if (type==='m'||type==='barnard'||type==='gj411') return '255,149,91';
+    if (type==='k'||type==='alphaB') return '255,192,123';
+    return '255,220,166';
+  }
   function star(type,x,y,r,main) {
     if (main && type===hosts[state.host].art) hostAnchor={x,y};
     if (main && focusMix && !state.picked && type===hosts[state.host].art) {
@@ -545,20 +593,23 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
       return;
     }
     if (focusMix) return;
-    if (x+6.5*r<0 || x-6.5*r>width || y+6.5*r<0 || y-6.5*r>height) return;
-    // A lens bloom belongs to the light source, independent of surface rotation.
-    if (main && r>10) {
-      const extent=Math.min(r*10,width);
-      const light=context.createRadialGradient(x,y,0,x,y,extent);
-      const colour=type==='sun'||type==='alphaA'?'255,223,183':'255,148,97';
-      light.addColorStop(0,'rgba('+colour+',.19)');
-      light.addColorStop(.3,'rgba('+colour+',.047)');
-      light.addColorStop(1,'rgba('+colour+',0)');
+    if (x+9*r<0 || x-9*r>width || y+9*r<0 || y-9*r>height) return;
+    // Wide optical scatter is tied to apparent size, leaving surface data untouched.
+    if (main && r>2 && r<175) {
+      const extent=Math.min(r*9,width*.61);
+      const colour=lightTint(type);
       context.save();
+      context.globalAlpha*=smooth(clamp((175-r)/105,0,1));
+      const halo=context.createRadialGradient(x,y,0,x,y,extent);
+      halo.addColorStop(0,'rgba('+colour+',.23)');
+      halo.addColorStop(.32,'rgba('+colour+',.064)');
+      halo.addColorStop(.62,'rgba('+colour+',.021)');
+      halo.addColorStop(1,'rgba('+colour+',0)');
+      context.fillStyle=halo;
+      context.fillRect(x-extent,y-extent,extent*2,extent*2);
       context.translate(x,y);
-      context.scale(1,.33);
+      context.scale(1.3,.075);
       context.translate(-x,-y);
-      context.fillStyle=light;
       context.fillRect(x-extent,y-extent,extent*2,extent*2);
       context.restore();
     }
@@ -801,78 +852,192 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
   function mapScale(pc) {
     return state.linear ? pc/12.43 : Math.asinh(pc/.5)/Math.asinh(12.43/.5);
   }
-  function labelMap(positions) {
-    // Spread labels around close binaries while leaving the projected positions intact.
-    const used = positions.map(p=>({x:p.x,y:p.y,w:12,h:12}));
-    if (!compact) used.push({x:width-45,y:height/2,w:48,h:100});
-    const preferred = {sun:[0,-39],alphaA:[-43,30],alphaB:[43,30],proxima:[0,-31]};
-    context.font = (compact ? 13 : 14)+'px Arial, sans-serif';
-    for (const p of positions) {
-      const host = hosts[p.id];
-      const w = context.measureText(host.short || host.name).width/2+9;
-      const offsets = [
-        preferred[p.id] || [0,30], [0,-32], [w+19,0], [-w-19,0], [0,32],
-        [-w-12,-34], [w+12,-34], [-w-12,34], [w+12,34], [0,-61], [0,61]
-      ];
-      const choices = offsets.map(([dx,dy])=>({
-        x:clamp(p.x+dx,w+3,width-w-3), y:clamp(p.y+dy,16,height-(compact?60:46)), w, h:13
-      }));
-      const label = choices.find(box=>used.every(other=>
-        Math.abs(box.x-other.x)>w+other.w || Math.abs(box.y-other.y)>box.h+other.h
-      )) || choices[0];
-      used.push(label);
-      if (p.x>5 && p.x<width-5 && p.y>2 && p.y<height-2) {
-        context.beginPath();
-        context.moveTo(p.x,p.y);
-        context.lineTo(label.x,label.y);
-        context.strokeStyle='#c4d7f87d';
-        context.stroke();
-      }
-      placeMarker(p.id,p,p.r,label.x-p.x,label.y-p.y);
-    }
-  }
   function mapPosition({ra,dec,pc}) {
     const d=mapScale(pc);
     const x=d*Math.cos(dec)*Math.cos(ra);
     const z=d*Math.cos(dec)*Math.sin(ra);
     return {point:rotatePoint(x,d*Math.sin(dec),z),floor:rotatePoint(x,0,z)};
   }
-  function drawMap() {
+
+  // All distances are projected in the same equatorial frame as the catalogue.
+  // Tick length alone is a display quantity, independent of linear/asinh radius.
+  function referenceDisk() {
+    const outer=mapScale(10);
     context.save();
     moveToPlane();
+    planeCircle(outer);
+    const mist=context.createRadialGradient(0,0,0,0,0,unit*outer*1.1);
+    mist.addColorStop(0,'#395e7a30');
+    mist.addColorStop(.6,'#27426220');
+    mist.addColorStop(1,'#748fa611');
+    context.fillStyle=mist;
+    context.fill();
     for (const pc of [1,2,5,10]) {
-      const radius=mapScale(pc);
-      planeCircle(radius);
-      context.lineWidth=pc===10?1.3:1;
-      context.strokeStyle=pc===10?'#ffd28c85':'#97b6ee47';
+      planeCircle(mapScale(pc));
+      const outside=pc===10;
+      context.strokeStyle=outside?'#efd3a684':'#a8ccf64d';
+      context.lineWidth=outside?1.15:.8;
       context.stroke();
-      context.fillStyle=pc===10?'#ffd28c':'#a2b6d6';
-      context.font='12px monospace';
-      if (pc===10 || (!compact && unit>300 && !state.linear)) {
-        context.fillText(pc+' pc',radius*unit+4,0);
-      }
     }
     context.restore();
+    const gridAlpha=smooth(clamp(Math.abs(sinTilt)*3,0,1));
+    if (!gridAlpha) return;
+    context.save();
+    context.globalAlpha*=gridAlpha;
+    context.lineWidth=.8;
+    context.beginPath();
+    for (let i=0;i<120;i++) {
+      const angle=i*tau/120;
+      const x=Math.cos(angle),z=Math.sin(angle);
+      const start=i%10===0 ? outer*.10 : outer-(i%5===0?7:3)/unit;
+      const a=rotatePoint(x*start,0,z*start);
+      const b=rotatePoint(x*outer,0,z*outer);
+      context.moveTo(a.x,a.y);
+      context.lineTo(b.x,b.y);
+    }
+    context.strokeStyle='#a2caff2b';
+    context.stroke();
+    context.restore();
+  }
+
+  function labelMap(positions) {
+    // Keep the markers at the catalogue positions, including the unresolved α pair.
+    const used=positions.map(p=>({x:p.x,y:p.y,w:p.r+8,h:p.r+8}));
+    const margin=compact || minimal?6:Math.min(width*.34,346);
+    const lower=height-(compact?63:56);
+    const fits=box=>used.every(other=>Math.abs(box.x-other.x)>box.w+other.w ||
+      Math.abs(box.y-other.y)>box.h+other.h);
+    if (!compact && !minimal) used.push({x:width-45,y:height/2,w:52,h:134});
+    const split=compact?43:62;
+    const preferred={sun:[0,-48],alphaA:[-split,48],alphaB:[split,48],proxima:[split,-40],
+      gj411:[-split-18,-6],barnard:[-split-17,-22],trappist1:[split+21,-24]};
+    context.font=(compact?'13':'14')+'px Arial, sans-serif';
+    for (const p of positions) {
+      const host=hosts[p.id];
+      const elem=markerNodes.get(p.id);
+      const bright=p.id===state.host || p.id===state.hover;
+      elem.classList.toggle('lit',bright);
+      const distance=host.pc ? host.pc.toFixed(2)+' pc' : '原点';
+      if (!elem.querySelector('small')) {
+        const detail=document.createElement('small');
+        detail.textContent=host.type+'  ·  '+distance;
+        elem.firstElementChild.append(detail);
+        elem.setAttribute('aria-label','进入'+host.name+'，'+distance);
+      }
+      if (minimal || p.x<4 || p.x>width-4 || p.y<4 || p.y>height-4) {
+        placeMarker(p.id,p,p.r);
+        continue;
+      }
+      const w=Math.max(context.measureText(host.short||host.name).width/2+9,compact?28:53);
+      const h=compact?14:23;
+      const offsets=[preferred[p.id]||[w+29,-9],[w+26,0],[-w-26,0],[0,-h-23],[0,h+23]];
+      for (const dy of [-1,1,-2,2,-3,3]) {
+        for (const dx of [1,-1,0]) offsets.push([dx*(w+20),dy*(2*h+4)]);
+      }
+      const choices=offsets.map(([dx,dy])=>({
+        x:clamp(p.x+dx,margin+w,width-w-6),y:clamp(p.y+dy,h+12,lower-h),w,h
+      }));
+      const label=choices.find(fits) || choices[0];
+      used.push(label);
+      const dx=label.x-p.x,dy=label.y-p.y;
+      const length=Math.hypot(dx,dy);
+      if (length>p.r+5) {
+        const start=(p.r+3)/length;
+        const edge=Math.max(start,1-Math.min((w-4)/Math.abs(dx),(h-3)/Math.abs(dy)));
+        context.strokeStyle=bright?'#ffd49cbc':'#b7d4ec70';
+        context.beginPath();
+        context.moveTo(p.x+dx*start,p.y+dy*start);
+        context.lineTo(p.x+dx*edge,p.y+dy*edge);
+        context.stroke();
+      }
+      placeMarker(p.id,p,p.r,dx,dy);
+    }
+    // Place the scale on a clear part of each projected ring.
+    if (minimal || Math.abs(sinTilt)<.14) return;
+    context.textAlign='center';
+    context.textBaseline='middle';
+    context.font='12px ui-monospace, monospace';
+    for (const pc of compact?[10]:[10,5,2,1]) {
+      const r=mapScale(pc);
+      for (const angle of [-.5,-1.2,.65,1.2,2,-2.35,2.91]) {
+        const {x,y}=project(r*Math.cos(angle),0,r*Math.sin(angle));
+        const box={x,y,w:24,h:12};
+        if (x<margin+26 || x>width-32 || y<60 || y>lower || !fits(box)) continue;
+        used.push(box);
+        context.fillStyle='#070c13ed';
+        context.fillRect(x-22,y-9,44,18);
+        context.fillStyle=pc===10?'#f0c98c':'#9fb6ce';
+        context.fillText(pc+' pc',x,y);
+        break;
+      }
+    }
+  }
+
+  function drawMap() {
+    context.save();
+    referenceDisk();
     const positions=mapTargets.map(target=>{
       const {id}=target;
       const {point,floor}=mapPosition(target);
       if (id===state.host) hostAnchor=point;
+      const active=id===state.hover||id===state.host;
+      const scale=(compact ? .78 : 1)*point.perspective*Math.sqrt(camera.zoom);
+      const r=(id==='sun'?7:4.4)*(active?1.3:1)*scale;
+      return {...point,floor,id,r,active};
+    });
+    for (const p of positions) {
+      if (p.id==='sun') continue;
+      const {floor}=p;
       context.beginPath();
       context.moveTo(floor.x,floor.y);
-      context.lineTo(point.x,point.y);
-      context.setLineDash([3,4]);
-      context.strokeStyle='#b1ceed60';
+      context.lineTo(p.x,p.y);
+      context.setLineDash([2,4]);
+      context.strokeStyle=p.active?'#ffe3ad99':'#b6d9ff68';
       context.stroke();
       context.setLineDash([]);
-      const r=(id==='sun'?16:9)*(compact ? .72:1)*point.perspective*(id===state.host?Math.max(1,camera.zoom):1);
-      return {...point,id,r};
-    });
-    labelMap(positions);
-    for (const p of positions.sort((a,b)=>a.depth-b.depth)) {
-      star(hosts[p.id].art,p.x,p.y,p.r,false);
+      context.beginPath();
+      context.ellipse(floor.x,floor.y,4,Math.max(1.3,Math.abs(sinTilt)*4),roll,0,tau);
+      context.stroke();
     }
+    labelMap(positions);
+    for (const p of positions.sort((a,b)=>Number(a.active)-Number(b.active)||a.depth-b.depth)) {
+      const {x,y,r}=p;
+      const colour=lightTint(hosts[p.id].art);
+      const bloom=context.createRadialGradient(x,y,0,x,y,r*8);
+      bloom.addColorStop(0,'#fffef5');
+      bloom.addColorStop(.055,'#fff5db');
+      bloom.addColorStop(.12,'rgba('+colour+',.91)');
+      bloom.addColorStop(.24,'rgba('+colour+',.32)');
+      bloom.addColorStop(.5,'rgba('+colour+',.09)');
+      bloom.addColorStop(1,'rgba('+colour+',0)');
+      context.fillStyle=bloom;
+      context.fillRect(x-r*8,y-r*8,r*16,r*16);
+      context.save();
+      context.translate(x,y);
+      context.scale(1,.035);
+      const glint=context.createLinearGradient(-r*7,0,r*7,0);
+      glint.addColorStop(0,'rgba('+colour+',0)');
+      glint.addColorStop(.5,'rgba('+colour+',.78)');
+      glint.addColorStop(1,'rgba('+colour+',0)');
+      context.fillStyle=glint;
+      context.fillRect(-r*7,-r*2,r*14,r*4);
+      context.restore();
+      if (p.active) {
+        context.beginPath();
+        for (let i=0;i<4;i++) {
+          const angle=i*tau/4;
+          context.moveTo(x+(r+7)*Math.cos(angle-.43),y+(r+7)*Math.sin(angle-.43));
+          context.arc(x,y,r+7,angle-.43,angle+.43);
+        }
+        context.strokeStyle='#ffe3afe0';
+        context.stroke();
+      }
+    }
+    context.restore();
   }
   function frameLens() {
+    const moved=world.days!==state.days;
+    if (moved) world=space.snapshot(state,hosts,systems,orbitScale);
     const cx=width*(compact ? .5 : blend(width<=1110 ? .285 :.341,.5,openMix));
     const cy=height*(compact ? .556 : .523);
     const ring=world.target.body.art==='saturn';
@@ -883,9 +1048,15 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     const focal=world.light ? Math.min(fieldFocal,Math.max(height*.49,starFit)) : fieldFocal;
     // Unknown radii only set the inspection camera distance. Their orbital
     // markers in the common-scale overview still have zero geometric radius.
-    const radius=world.target.radius || orbitScale.radial(world.target.body.a)*.001;
+    const radius=world.target.radius || Math.min(orbitScale.radial(world.target.body.a)*.001,1/unit);
     const distance=focal*radius/limit;
     lens={cx,cy,limit,focal,distance,radius,room:Math.min(cx*1.03,(cy-46)*1.36)};
+    if (moved && companion.value!=='') {
+      const other=world.companions[Number(companion.value)];
+      const paired=space.pairView(other,distance/detailZoom,focal,limit*detailZoom,lens.room);
+      if (aimTarget) aimTarget=paired;
+      else Object.assign(detailCamera,paired);
+    }
     if (initialAim) {
       initialAim=false;
       const defaultAzimuth=state.host==='sun' && !state.parent && !state.aligned ? .5 : 0;
@@ -900,7 +1071,8 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     const view={
       azimuth:camera.azimuth+t*deltaAngle(camera.azimuth,detailCamera.azimuth),
       tilt:blend(camera.tilt,detailCamera.tilt,t), roll:0, local:!!state.parent,
-      fast:camera.fast || !!aimTarget || (openMix>0 && openMix<1), dpr:ratio
+      fast:camera.fast || !!aimTarget || (state.playing && (!world.target.star || companion.value!=='')) ||
+        (openMix>0 && openMix<1), dpr:ratio
     };
     drawSky(view,blend(width/2,cx,t),blend(height/2,cy,t),blend(Math.max(width,height)*.68,focal,t));
     lens.view=view;
@@ -987,9 +1159,15 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     if (state.hidden || !canvas.clientWidth) return;
     if (width!==canvas.clientWidth || height!==canvas.clientHeight) resize();
     if (state.playing) {
-      if (lastFrame!==null) state.days += Math.min(100,timestamp-lastFrame)*state.rate/1000;
+      if (lastFrame!==null) state.days += (timestamp-lastFrame)*state.rate/1000;
       lastFrame=timestamp;
     } else lastFrame=null;
+    const time='+'+state.days.toFixed(state.days>100?1:2)+' 天';
+    if (state.inspecting || state.map || state.aligned) {
+      const clock=byId(state.inspecting?'detailClock':'mapClock');
+      const label=(state.playing?'Ⅱ ':'▶ ')+time;
+      if (clock.textContent!==label) clock.textContent=label;
+    }
     if (!state.map && !state.aligned) {
       if (state.days<state.start || state.days>state.start+state.span) {
         state.start=Math.floor(state.days/state.span)*state.span;
@@ -997,7 +1175,6 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
       timeline.min=state.start;
       timeline.max=state.start+state.span;
       timeline.value=state.days;
-      const time='+'+state.days.toFixed(state.days>100?1:2)+' 天';
       byId('elapsed').textContent=time;
       timeline.setAttribute('aria-valuetext',time);
     }
@@ -1039,32 +1216,28 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
       if (byId('lookDown').textContent!==vertical) byId('lookDown').textContent=vertical;
     }
     const readout=byId('zoomReadout');
-    const magnification=camera.zoom.toFixed(camera.zoom<10?1:0)+'×';
+    const magnification=focusMix>0 ? '靠近' : camera.zoom.toFixed(camera.zoom<10?1:0)+'×';
     if (readout.textContent!==magnification) readout.textContent=magnification;
-    // Begin the flight while the last part of the dolly is still moving.
-    const approach=destination==='detail' ? .24 : .05;
-    if (destination && !focusMix && Math.abs(Math.log(camera.zoom/zoomTarget))<approach) {
+    if (destination && !focusMix && Math.abs(Math.log(camera.zoom/zoomTarget))<.05) {
       const next=destination;
       destination=null;
       navigate(next,true);
       return;
     }
     if (state.playing || inertia.moving || slideX || slideY || detailZoom!==detailTarget || aimTarget || (openMix>0 && openMix<1) || tiltTarget!==null || camera.zoom!==zoomTarget || (followAmount>0 && followAmount<1)
-        || focusTime!==(state.inspecting?1:0)) schedule();
+        || focusTime!==focusTarget) schedule();
     else lastMotion=0;
   }
   function fade() {
-    wheelGuard=performance.now()+(reducedMotion.matches?100:520);
     if (!reducedMotion.matches) {
-      canvas.animate([{opacity:.25},{opacity:1}],{duration:350});
-      overlay.animate([{opacity:0},{opacity:1}],{duration:410});
+      canvas.animate([{opacity:.72},{opacity:1}],{duration:260});
+      overlay.animate([{opacity:0},{opacity:1}],{duration:310});
     }
   }
   function rebuild(previousView) {
     state.hover = null;
     markerNodes.clear();
     overlay.replaceChildren();
-    lastFrame=null;
     if (state.map) {
       mapTargets = Object.entries(hosts).map(([id,h])=>{
         marker(id,'进入'+h.name,h.short || h.name);
@@ -1078,10 +1251,14 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
       }
     }
     reset();
-    if (previousView) {
-      Object.assign(camera,previousView);
-      fade();
+    const saved=viewpoints.get(viewKey());
+    if (saved) {
+      Object.assign(camera,saved);
+      const scale=window.solarAtlas.scaleFor(state,hosts[state.host]);
+      camera.zoom=zoomTarget=Math.min(saved.zoom,window.atlasMotion.zoomLimit(state,scale));
     }
+    if (previousView && !saved) Object.assign(camera,previousView);
+    if (previousView) fade();
   }
 
   const pointers = new Map();
@@ -1109,7 +1286,7 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     dragged=true;
     const before=pointers.size===2 ? separation() : 0;
     pointers.set(event.pointerId,samplePointer(event));
-    if (before>1 && performance.now()>=wheelGuard) zoom(separation()/before);
+    if (before>1) zoom(separation()/before);
     else if (pointers.size===1) {
       if (!reducedMotion.matches) inertia.sample(dx,dy,event.timeStamp,previous.time);
       rotate(dx,dy);
@@ -1133,10 +1310,9 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     if (event.ctrlKey && !isScene(event.target)) return;
     if (!event.deltaY || Math.abs(event.deltaX)>Math.abs(event.deltaY)) return;
     event.preventDefault();
-    if (performance.now()<wheelGuard) return;
     const multiplier=event.deltaMode===1?28:event.deltaMode===2?height:1;
     const pixels=clamp(event.deltaY*multiplier,-240,240);
-    const rate=state.inspecting ? .0023 : state.linear && !state.map ? .0035 : .00265;
+    const rate=state.linear && !state.map ? .0035 : .00265;
     zoom(Math.exp(-pixels*rate));
   }
   viewport.addEventListener('wheel',wheel,{passive:false});
@@ -1150,7 +1326,7 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     const keys={
       ArrowLeft:()=>rotate(-20,0),ArrowRight:()=>rotate(20,0),
       ArrowUp:()=>rotate(0,-20),ArrowDown:()=>rotate(0,20),
-      '+':()=>zoom(1.2),'=':()=>zoom(1.2),'-':()=>zoom(1/1.2),'0':()=>state.inspecting?navigate('back'):reset
+      '+':()=>zoom(1.2),'=':()=>zoom(1.2),'-':()=>zoom(1/1.2),'0':()=>state.inspecting?navigate('back'):reset()
     };
     if (keys[event.key]) {event.preventDefault();inertia.stop();keys[event.key]();}
   };
@@ -1176,5 +1352,5 @@ window.createScene = function createScene({state, hosts, systems, selectBody, ge
     canvas.height=Math.round(height*ratio);
   }
   new ResizeObserver(schedule).observe(canvas);
-  return {rebuild,schedule,reset,follow,focus,crossfade,releaseLock,fade,angles,setPhase};
+  return {rebuild,schedule,reset,follow,focus,crossfade,releaseLock,fade,angles,setPhase,rememberView};
 };
