@@ -57,7 +57,11 @@
   $('zoomOut').onclick = ()=>setZoom(zoom-.2);
   $('zoomIn').onclick = ()=>setZoom(zoom+.2);
   $('zoomReset').onclick = ()=>setZoom(1);
-  $('magnify').onclick = ()=>setZoom(zoom>1?1:1.4);
+  let wasDragged;
+  $('magnify').onclick = event=>{
+    if (event.detail && wasDragged?.()) return;
+    setZoom(zoom>1?1:1.4);
+  };
   function updateGraph() {
     const series = comparing ? Object.values(stars).filter(s=>selected.has(s.id)) : [stars[current]];
     window.renderSpectrum(series,comparing,view);
@@ -102,7 +106,7 @@
     $('temperature').innerHTML = star.temp.toLocaleString('en-US')+'<small>K</small>';
     $('distanceValue').innerHTML = star.distance+'<small>'+star.unit+'</small>';
     $('visual').style.setProperty('--heat',star.heat);
-    window.paintStar($('globe'),star.art);
+    wasDragged=window.spheres.inspect($('globe'),star.art,star.art,null,$('magnify'));
     setZoom(1);
     document.querySelectorAll('[data-star]').forEach(button=>{
       button.setAttribute('aria-pressed', button.dataset.star===id);

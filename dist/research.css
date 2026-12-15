@@ -1,0 +1,80 @@
+.bioHint {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:5px;
+  font-variant-numeric:tabular-nums;
+}
+#condition {
+  background:transparent;
+  color:var(--sea);
+  font-size:12px;
+  border:0;
+  text-align:right;
+  padding:2px;
+}
+#condition option { background:var(--ink); color:var(--light); }
+#condition:disabled { opacity:1; cursor:default; appearance:none; }
+#signals { width:100%; height:clamp(138px,21vh,210px); display:block; }
+.traceKey {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  color:#ffd28c;
+  font-size:13px;
+  margin-bottom:7px;
+}
+.traceKey > *::before {
+  content:"";
+  display:inline-block;
+  width:14px;
+  vertical-align:middle;
+  margin-right:6px;
+  border-bottom:2px solid currentColor;
+}
+.traceNote { font-size:12px; line-height:1.6; color:#aab5c4; margin:5px 0; }
+#compatibility {
+  border-collapse:collapse;
+  width:100%;
+  font-size:13px;
+  margin:12px 0;
+  text-align:right;
+  color:#d8dfe6;
+}
+#compatibility caption { text-align:left; font-size:14px; color:#f2f4f7; }
+#compatibility tr { border-bottom:1px solid var(--hairline); }
+#compatibility th { font-weight:400; padding:4px 0; }
+#compatibility th:first-child { text-align:left; }
+#compatibility thead { color:#acb7c4; font-size:12px; }
+#compatibility button {
+  display:block;
+  width:100%;
+  text-align:left;
+  font-weight:500;
+  line-height:1.45;
+  border-left:2px solid var(--trace);
+  padding-left:8px;
+}
+#compatibility button small { display:block; color:var(--muted); font-size:12px; }
+#compatibility td { font:13px var(--mono); }
+#compatibility td small { display:none; }
+#compatibility tr:has([aria-pressed=true]) { background:#ffffff0a; }
+#compatibility button:hover, #compatibility tr:has([aria-pressed=true]) button,
+#compatibility tr:has([aria-pressed=true]) .activeHost { color:var(--trace); }
+#compatibility tr:has([aria-pressed=true]) .activeHost { text-decoration:underline; text-underline-offset:5px; }
+.researchLink { color:var(--accent); margin-top:14px; font-size:14px; }
+@media (max-width:490px) {
+  #compatibility td span { display:none; }
+  #compatibility td small { display:inline; font-size:12px; }
+  #compatibility button { font-size:12px; padding-left:5px; }
+  #compatibility th:last-child { width:24%; }
+  .traceKey { display:grid; }
+}
+
+@media(max-width:375px) {
+  #compatibility thead { font-size:11px; }
+  #compatibility th:last-child { white-space:nowrap; }
+  #compatibility td small { font-size:11px; }
+  #compatibility button, #compatibility button small { font-size:11px; }
+  #details:has(#compatibility) #detailBody { padding-inline:12px; }
+}
