@@ -15,7 +15,7 @@ const sources = JSON.parse(readFileSync(new URL('./sources.json', import.meta.ur
 const [folder, output] = process.argv.slice(2);
 if (!folder || !output) throw Error('Supply the source and output directories.');
 mkdirSync(output, {recursive:true});
-const width = 2048, height = width/2;
+
 const tau = 2*Math.PI;
 const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross = (a,b) => [
@@ -41,7 +41,7 @@ function readGlb(path, expected) {
     if (descriptor.byteOffset || model.bufferViews[descriptor.bufferView].byteStride) throw Error('Layout');
     return new type(raw.buffer,raw.byteOffset,raw.byteLength/type.BYTES_PER_ELEMENT);
   }
-  // The planet is the first mesh in these eight files. Saturn's rings have
+  // The body is the first mesh in these files. Saturn's rings have
   // separate geometry and are illuminated in the application.
   const primitive = model.meshes[0].primitives[0];
   const mat = model.materials[primitive.material].pbrMetallicRoughness;
@@ -59,7 +59,8 @@ function codec(input,args) {
   return execFileSync('ffmpeg',['-v','error','-nostdin',...args,'pipe:1'],{input,maxBuffer:64*1024*1024});
 }
 
-function render({colour,position,uv,indices}) {
+function render({colour,position,uv,indices}, width=2048) {
+  const height=width/2;
   const tw=colour.readUInt32BE(16), th=colour.readUInt32BE(20);
   const rgb=codec(colour,['-i','pipe:0','-pix_fmt','rgb24','-f','rawvideo']);
   const surface=Buffer.alloc(width*height*3);
@@ -130,7 +131,7 @@ for (const [name,source] of Object.entries(sources)) {
   const asset=readGlb(join(folder,name+'.glb'),source.sha256);
   const cylindrical=source.layout==='cylindrical';
   const file=name+(cylindrical?'.png':'.webp');
-  const material=cylindrical ? asset.colour : render(asset);
+  const material=cylindrical ? asset.colour : render(asset,source.width);
   writeFileSync(join(output,file),material);
   console.log(file,material.length,createHash('sha256').update(material).digest('hex'));
 }

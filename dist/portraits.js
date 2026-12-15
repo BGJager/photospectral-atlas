@@ -12,7 +12,7 @@ const solarFacts = {
   neptune:[.67125,11.15,'海王星大气以氢和氦为主，强风的时速可超过 2,000 公里。']
 };
 
-window.buildPortrait = function buildPortrait({state,host,planet,link,refresh,sources}) {
+window.buildPortrait = function buildPortrait({state,host,planet,link,refresh,setPhase,sources}) {
   const panel=document.getElementById('bodyPanel');
   const solar=state.host==='sun';
   const body=planet || host;
@@ -22,7 +22,33 @@ window.buildPortrait = function buildPortrait({state,host,planet,link,refresh,so
     category=(solar?'太阳系':host.name)+'  /  '+(solar?planet.id.toUpperCase():'系外行星');
     facts.push(['轨道半长轴',planet.a+' AU'],['公转周期',planet.period+' 天'],
       ['平均半径',planet.radius?planet.radius.toLocaleString('zh-CN',{maximumFractionDigits:4})+' km':'待约束']);
-    if (solar) {
+    if (planet.elements) {
+      const {e,i}=planet.elements;
+      const tiltBase=planet.moon && planet.id!=='moon' ? '赤道面' : '黄道面';
+      const asset=window.atlasAssets[planet.id];
+      const label=planet.id==='moon'?'NASA LRO 月面图':asset.tint?'示意纹理':'NASA 模型底图';
+      category=planet.kind+'  /  '+planet.id.toUpperCase();
+      facts[0][1]=planet.moon?planet.a.toLocaleString('zh-CN')+' km':planet.a.toFixed(5)+' AU';
+      if (planet.years) facts[1][1]=planet.years+' 年';
+      facts.push(['轨道偏心率',String(e)],['倾角 · 相对'+tiltBase,Number(i.toFixed(4))+'°'],
+        ['公转方向',i>90?'逆行':'顺行']);
+      const notes={
+        moon:'轨道中心距约为 38.44 万千米。月球轨道倾角以黄道面为基准。',
+        triton:'海卫一的轨道倾角超过 90°，绕行方向与海王星的自转相反。',
+        charon:'冥王星与冥卫一共同围绕质心运动。卫星系视图展示两者的相对轨道。',
+        pluto:'冥王星的轨道偏心率较大，在近日点附近，日心距离可以小于海王星的日心距离。',
+        haumea:'妊神星的实际形状明显拉长。图中按等体积半径绘制球体。',
+        eris:'阋神星的轨道向黄道面外延伸，远日点越过柯伊伯带主体。',
+        ceres:'谷神星位于火星与木星轨道之间，是主小行星带中的矮行星。',
+        vesta:'灶神星位于主小行星带。这里单独绘制它的轨道，以便与背景粒子的示意分布对照。'
+      };
+      intro=notes[planet.id] || (planet.moon?
+        '轨道以'+state.parent.name+'为中心，倾角相对主天体赤道面。初始位置、轨道朝向和照明均为示意。':
+        '这颗矮行星位于海王星轨道以外。虚线显示由轨道根数推算的固定椭圆轨道。');
+      note=label+' · 球面近似，照明为示意'+(planet.id==='pluto'?'。背面和南极含低分辨率补绘。':'');
+      references=link(planet.refs[0],'轨道参数')+' · '+link(planet.refs[1],'半径来源');
+      if (asset.page) references+=' · '+link(asset.page,'表面图来源');
+    } else if (solar) {
       const [rotation,gravity,text]=solarFacts[planet.id];
       const shape=window.JPL_ELEMENTS[planet.id];
       facts.push(['轨道偏心率',shape.e.toFixed(4)],['赤道重力',gravity.toFixed(2)+' m/s²'],
@@ -52,8 +78,8 @@ window.buildPortrait = function buildPortrait({state,host,planet,link,refresh,so
     references=link(host.source,'NASA 系外行星档案');
   }
   const rows=facts.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('');
-  const phase='<label for="phase">示意相位角 <output id="phaseReadout"></output></label>'+
-    '<input id="phase" min="0" max="180" value="'+state.phase+'" type="range">';
+  const phase='<label for="phase">相位角 · 环绕视角 <output id="phaseReadout"></output></label>'+
+    '<input id="phase" min="0" max="180" type="range">';
   const layers='<div id="sunLayers" role="group" aria-label="太阳图层">'+
     '<button aria-pressed="true">光球示意</button><button aria-pressed="false">极紫外 · 30.4 nm</button></div>';
   panel.innerHTML='<small>'+category+'</small><h1>'+body.name+'</h1><p>'+intro+'</p><dl>'+rows+'</dl>'+
@@ -62,12 +88,7 @@ window.buildPortrait = function buildPortrait({state,host,planet,link,refresh,so
   document.getElementById('detailSources').onclick=sources;
   if (planet) {
     const slider=document.getElementById('phase');
-    slider.oninput=()=>{
-      state.phase=Number(slider.value);
-      document.getElementById('phaseReadout').textContent=state.phase+'°';
-      refresh();
-    };
-    slider.oninput();
+    slider.oninput=()=>setPhase(Number(slider.value));
   } else if (solar) {
     const buttons=document.querySelectorAll('#sunLayers button');
     function layer(euv) {

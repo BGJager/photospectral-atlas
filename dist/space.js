@@ -26,7 +26,10 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       art:key==='sun' ? planet.id : key+'-'+planet.id,radius:radiusKm[key]?.[index]
     }));
   }
-  const sizeSources='<h3>半径与画面比例</h3><p>轨道图按同一套示意比例绘制天体，行星半径按幂次压缩。太阳系中的木星视直径在相同景深时约为太阳的一半。线性距离下，内侧轨道限制恒星及行星的展示尺寸，微小行星以亮点标位。横排图将行星按半长轴排序，间隔仅供展示。太阳系及 TRAPPIST-1 可开启「行星等比例」横向比较行星半径，恒星保持独立比例。其余系统的行星采用示意大小。</p>'+
+  const solar=window.solarAtlas;
+  const fields=solar.ranges(hosts.sun.planets);
+  const systems=solar.createSystems(hosts.sun.planets);
+  const sizeSources='<h3>半径与画面比例</h3><p>舒展比例保留了天体之间的大小差异，按幂次压缩距离，单独放大天体。线性距离保留空间位置比例。真实比例按同一长度标尺绘制轨道和已知半径，十字光点只标记低于显示分辨率或半径未知的天体位置。横排图将行星按半长轴排序，间隔仅供展示。太阳系及 TRAPPIST-1 可开启「行星等比例」横向比较行星半径，恒星保持独立比例。其余系统的行星采用示意大小。</p>'+
     '<p>行星半径采用 '+link('https://ssd.jpl.nasa.gov/planets/phys_par.html','JPL 平均半径')+' 及 '+link('https://arxiv.org/pdf/2010.01074#page=21','Agol 等（2021）表 6')+'。恒星半径采用太阳半径为单位，按同文表 7、'+
     link('https://www.aanda.org/articles/aa/pdf/2017/07/aa30582-17.pdf#page=11','Ribas 等（2017）表 11')+'、'+
     link('https://chara.gsu.edu/files/papers/2012_Boyajian_ApJ_757_112.pdf#page=11','Boyajian 等（2012）表 6')+' 及 '+
@@ -45,7 +48,8 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     return {id,org,condition,data,color:profileColors[i]};
   });
   const state = {
-    host:'sun', inspecting:false, phase:62, euv:false, aligned:false, measured:false, map:false, hidden:false, picked:null, hover:null, linear:false,
+    range:'planets', field:fields.planets, parent:null, bodies:[], belts:true, physical:false,
+    host:'sun', inspecting:false, euv:false, aligned:false, measured:false, map:false, hidden:false, picked:null, hover:null, linear:false,
     playing:false, days:0, rate:.2, following:false, band:false, organism:'pcc6912', target:1
   };
   const currentHost = ()=>hosts[state.host];
@@ -53,12 +57,14 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   const profileId = ()=>state.organism+'_'+organism().condition;
   const getIndex = ()=>profiles[profileId()].overlap[state.host];
   let sharedTarget=1;
-  const scene=window.createScene({state,hosts,selectBody,getIndex,navigate});
+  const scene=window.createScene({state,hosts,systems,selectBody,getIndex,navigate});
   const icon = id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
   const distance = host=>host.pc===0 ? '距离原点 0 pc' : (host.pc*3.26156).toFixed(2)+' 光年';
-  const planetLabel = p=>p.name+' · '+p.a+' AU';
+  const distanceLabel=p=>p.moon ? p.a.toLocaleString('zh-CN')+' km' : p.a+' AU';
+  const periodLabel=p=>p.years ? p.years+' 年' : p.period+' 天';
+  const planetLabel=p=>p.name+' · '+distanceLabel(p);
   const playButton = $('run');
-  const rateOptions = [.02,.1,.2,.5,1,5,20,100,500,1000,2000,5000];
+  const rateOptions = [.02,.1,.2,.5,1,4,5,20,100,500,1000,2000,5000];
   const pair=window.ALPHA_ORBIT;
   const binaryInfo='<p>两颗恒星绕共同质心公转，十字标记质心。双星周期 '+pair.periodYears+' 年，轨道偏心率 '+pair.eccentricity+
     '，相对半长轴约 '+(pair.semimajorArcsec/pair.parallaxArcsec).toFixed(2)+' AU。演示使用双星轨道平面，初始相位与观察方向为展示设定。</p>'+
@@ -101,24 +107,52 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) play(false); });
 
   function toggleScale() {
-    state.linear=!state.linear;
-    showScale();
-    scene.reset();
+    if (state.map) {
+      state.linear=!state.linear;
+      showScale();
+      scene.reset();
+      return;
+    }
+    const options=[
+      ['舒展比例','压缩轨道距离，适度放大天体，便于识别。'],
+      ['线性距离','按实际距离比例放置天体，适度放大天体半径。'],
+      ['真实比例','半径和轨道共用长度标尺。十字标记微小天体或半径待约束的目标。']
+    ];
+    modal('空间比例','<div class="scaleChoices"></div><p>点底栏缩略图锁定目标，上滚靠近，拖动环视周围天体。</p>');
+    options.forEach(([title,hint],index)=>{
+      const button=document.createElement('button');
+      button.innerHTML='<span>'+title+'</span><small>'+hint+'</small>';
+      button.setAttribute('aria-pressed',index===(state.physical?2:Number(state.linear)));
+      button.onclick=()=>{
+        state.linear=index>0;
+        state.physical=index===2;
+        $('details').close();
+        scene.releaseLock();
+        showScale();
+      };
+      $('detailBody').querySelector('.scaleChoices').append(button);
+    });
   }
   function showScale() {
-    $('scaleMode').disabled = !state.map && currentHost().planets.length<=1;
-    $('scaleMode').hidden = !state.map && !currentHost().planets.length;
-    $('scaleMode').textContent = state.linear?'线性距离':'压缩距离';
-    $('scaleMode').title = $('scaleMode').disabled ? '单条轨道使用线性比例' : (state.linear?'切换为压缩距离':'切换为线性距离');
-    $('scaleMode').setAttribute('aria-pressed',state.linear);
+    const control=$('scaleMode');
+    control.hidden=state.aligned || (!state.map && currentHost().binary);
+    control.textContent=state.map ? (state.linear?'线性距离':'压缩距离') :
+      (state.physical?'真实比例':state.linear?'线性距离':'舒展比例');
+    control.title=state.map ? '切换星际距离比例' : '选择天体和轨道的比例';
+    control.classList.toggle('selectScale',!state.map);
+    $('universe').classList.toggle('physical',state.physical && !state.map && !state.aligned);
+    $('wheelHelp').textContent=state.map?'上滚进入当前恒星系　·　点击恒星切换':
+      state.physical && !state.aligned?'十字为位置标记　·　上滚看特写':
+      '上滚看特写　·　下滚到'+(state.parent?'太阳系':'近邻星空');
   }
   $('scaleMode').onclick=toggleScale;
   $('align').onclick=()=>{
     state.aligned=!state.aligned;
     state.measured=false;
     play(false);
-    scene.reset();
-    renderView(true);
+    if (state.picked && !currentHost().planets.some(p=>p.id===state.picked)) state.picked=null;
+    buildStrip();
+    renderView();
   };
   $('measure').onclick=()=>{
     state.measured=!state.measured;
@@ -139,7 +173,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     return '<img alt="" src="art/'+body.art+'.webp">';
   }
   const paintIcon=window.spheres.painter(drawThumbnails);
-  function drawThumbnails(container=$('universe')) {
+  function drawThumbnails(container=document) {
     for (const canvas of container.querySelectorAll('canvas[data-sphere]')) {
       const art=canvas.dataset.sphere;
       const ctx=canvas.getContext('2d');
@@ -148,9 +182,9 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       paintIcon(ctx,art,56,56,art==='saturn'?24:49,view,-2.96,.78);
     }
   }
-  const lockedPlanet=()=>currentHost().planets.find(p=>p.id===state.picked);
+  const lockedPlanet=()=>state.bodies.find(p=>p.id===state.picked);
   function syncLock() {
-    const target=(state.map?null:lockedPlanet()) || currentHost();
+    const target=(state.map?null:lockedPlanet()) || state.parent || currentHost();
     $('lockAction').querySelector('span').textContent=(state.map?'进入 ':'锁定 · ')+target.name;
     $('lockAction').title=state.map?'进入'+target.name:'查看'+target.name+'特写';
     $('lockAction').onclick=()=>state.map ? toggleMap() : showPortrait(lockedPlanet());
@@ -166,6 +200,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   function showPortrait(planet) {
     play(false);
     const host=currentHost();
+    const subject=planet || state.parent || host;
     if ($('universe').classList.contains('minimal')) $('clearSky').click();
     if (state.picked!==(planet?.id || null)) {
       scene.follow(false);
@@ -173,26 +208,26 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       setScrubPeriod();
       bodyDetail(planet);
     }
-    state.phase=62;
     state.euv=false;
     const switching=state.inspecting;
     state.inspecting=true;
     $('universe').classList.add('inspecting');
     $('inspection').hidden=false;
-    $('exitPortrait').textContent=state.aligned?'返回横排':'返回轨道';
-    $('scene').setAttribute('aria-label',(planet||host).name+'特写，拖动旋转，向下滚动返回');
-    window.buildPortrait({state,host,planet,link,refresh:scene.schedule,sources});
-    const gallery=host.binary ? [hosts.alphaA,hosts.alphaB] : [host,...host.planets];
+    $('exitPortrait').textContent=state.aligned?'返回横排':state.parent?'返回卫星系':'返回轨道';
+    $('scene').setAttribute('aria-label',subject.name+'特写，拖动环视，向下滚动返回');
+    window.buildPortrait({state,host,planet:planet || state.parent,link,refresh:scene.schedule,setPhase:scene.setPhase,sources});
+    if (!state.parent && systems[subject.id]) addMoonLink($('bodyPanel'),subject);
+    const gallery=host.binary ? [hosts.alphaA,hosts.alphaB] : [state.parent || host,...state.bodies];
     $('portraitStrip').replaceChildren();
     for (const body of gallery) {
       const button=document.createElement('button');
       button.title=body.name;
       button.setAttribute('aria-label',body.name+'特写');
-      button.setAttribute('aria-pressed',body===(planet||host));
+      button.setAttribute('aria-pressed',body===subject);
       button.innerHTML=thumbnail(body);
       button.onclick=()=>{
         if (body.binary) state.host=body.art;
-        showPortrait(body.period ? body : null);
+        showPortrait(body.period && body!==state.parent ? body : null);
       };
       $('portraitStrip').append(button);
     }
@@ -201,6 +236,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     scene.focus(true,switching);
     const focus=switching?$('portraitStrip').querySelector('[aria-pressed=true]'):$('exitPortrait');
     focus.focus({preventScroll:true});
+    if (matchMedia('(max-width:820px)').matches) $('viewport').scrollIntoView({block:'nearest'});
   }
   function closePortrait() {
     if (!state.inspecting) return;
@@ -219,13 +255,15 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     card.hidden=!planet;
     if (!planet) return;
     card.innerHTML='<button aria-label="关闭行星详情" id="closePlanet">'+icon('close')+'</button>'+
-      '<div class="planetHeading">'+thumbnail(planet)+'<div><small>已确认行星 · '+
-      (state.host==='sun'?'NASA 模型':'艺术示意')+'</small><h2>'+planet.name+'</h2></div></div>'+
-      '<dl><div><dt>轨道半长轴</dt><dd>'+planet.a+' AU</dd></div><div><dt>公转周期</dt><dd>'+planet.period+' 天</dd></div>'+
-      '<div><dt>行星半径</dt><dd>'+(planet.radius?planet.radius+' km':'待约束')+'</dd></div></dl>'+
+      '<div class="planetHeading">'+thumbnail(planet)+'<div><small>'+
+      (planet.kind || (state.host==='sun'?'已确认行星 · NASA 模型':'已确认行星 · 艺术示意'))+
+      '</small><h2>'+planet.name+'</h2></div></div>'+
+      '<dl><div><dt>轨道半长轴</dt><dd>'+distanceLabel(planet)+'</dd></div><div><dt>公转周期</dt><dd>'+periodLabel(planet)+'</dd></div>'+
+      '<div><dt>平均半径</dt><dd>'+(planet.radius?planet.radius+' km':'待约束')+'</dd></div></dl>'+
       '<div class="row bodyActions"><button id="follow">'+icon('focus')+' 跟随</button>'+
       '<button id="bodyPortrait">'+icon('expand')+' 特写</button>'+
       '<button id="orbitSource">轨道来源 '+icon('info')+'</button></div>';
+    if (systems[planet.id]) addMoonLink(card,planet);
     drawThumbnails(card);
     $('follow').hidden=state.aligned;
     $('follow').onclick=()=>scene.follow(!state.following);
@@ -236,10 +274,10 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   }
   function setScrubPeriod() {
     const host=currentHost();
-    const selected=host.planets.find(p=>p.id===state.picked);
-    state.span=host.binary ? pair.periodYears*365.25 : (selected || host.planets.at(-1)).period;
+    const selected=lockedPlanet();
+    state.span=host.binary ? pair.periodYears*365.25 : (selected || state.bodies.at(-1)).period;
     state.start=Math.floor(state.days/state.span)*state.span;
-    $('scrub').title='拖动时间 · '+(host.binary ? '双星' : (selected || host.planets.at(-1)).name)+' 的一个周期';
+    $('scrub').title='拖动时间 · '+(host.binary ? '双星' : (selected || state.bodies.at(-1)).name)+' 的一个周期';
   }
   function selectBody(id) {
     if ($('universe').classList.contains('minimal')) $('clearSky').click();
@@ -258,7 +296,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     state.picked = id===state.picked ? null : id;
     setScrubPeriod();
     if (state.picked) play(false);
-    bodyDetail(currentHost().planets.find(p=>p.id===state.picked));
+    bodyDetail(lockedPlanet());
     syncLock();
     scene.schedule();
   }
@@ -267,14 +305,18 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       if (state.inspecting) { closePortrait(); return; }
       if ($('universe').classList.contains('minimal')) { $('clearSky').click(); return; }
       if (state.picked && !state.map) selectBody(null);
-      else if (state.map) toggleMap();
+      else if (state.map || state.parent) toggleMap();
     }
   });
   function buildStrip() {
     const strip=$('planetStrip');
     strip.replaceChildren();
+    state.field=fields[state.range];
+    state.bodies=currentHost().planets;
+    if (state.parent) state.bodies=systems[state.parent.id].moons;
+    else if (state.host==='sun' && !state.aligned) state.bodies=state.field.bodies;
     setScrubPeriod();
-    strip.setAttribute('aria-label',currentHost().binary?'选择双星分量':'选择已确认行星');
+    strip.setAttribute('aria-label',currentHost().binary?'选择双星分量':state.parent?'选择卫星':'选择轨道天体');
     if (currentHost().binary) {
       for (const id of ['alphaA','alphaB']) {
         const button=document.createElement('button');
@@ -285,7 +327,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
         strip.append(button);
       }
     }
-    for (const p of currentHost().planets) {
+    for (const p of state.bodies) {
       const button=document.createElement('button');
       button.dataset.id=p.id;
       button.title=planetLabel(p);
@@ -297,6 +339,101 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     }
     drawThumbnails(strip);
     strip.scrollLeft=0;
+  }
+  function setRange(range) {
+    if (state.range===range && !state.parent) return;
+    play(false);
+    const previousView=state.parent?solarView:scene.angles();
+    state.parent=null;
+    state.range=range;
+    const field=fields[range];
+    if (!field.bodies.some(body=>body.id===state.picked)) state.picked=null;
+    setRate(field.rate);
+    buildStrip();
+    renderView(false,previousView);
+  }
+  for (const button of $('solarNav').querySelectorAll('[data-range]')) {
+    button.onclick=()=>setRange(button.dataset.range);
+  }
+  $('beltSwitch').onclick=()=>{
+    state.belts=!state.belts;
+    $('beltSwitch').setAttribute('aria-pressed',state.belts);
+    scene.schedule();
+  };
+
+  let beforeMoons,solarView;
+  function enterMoons(parent) {
+    if (state.inspecting) closePortrait();
+    play(false);
+    if (!state.parent) {
+      const {range,aligned,measured,picked,rate,linear,physical}=state;
+      solarView=scene.angles();
+      beforeMoons={range,aligned,measured,picked,rate,linear,physical};
+      if (state.bodies.includes(parent)) beforeMoons.picked=parent.id;
+    }
+    Object.assign(state,{parent,picked:null,aligned:false,measured:false,linear:state.physical});
+    const initialRate={earth:1,mars:.02,jupiter:.2,saturn:.2,uranus:.2,neptune:.2,pluto:.2};
+    setRate(initialRate[parent.id]);
+    buildStrip();
+    renderView();
+    scene.fade();
+  }
+  function leaveMoons() {
+    play(false);
+    Object.assign(state,beforeMoons,{parent:null});
+    setRate(state.rate);
+    buildStrip();
+    renderView(false,solarView);
+  }
+  function addMoonLink(node,parent) {
+    const button=document.createElement('button');
+    button.className='moonLink';
+    button.innerHTML=icon('orbit')+' 探索卫星系 · '+systems[parent.id].moons.length+' 颗';
+    button.onclick=()=>enterMoons(parent);
+    node.append(button);
+  }
+  $('satelliteMenu').onclick=()=>{
+    modal('卫星系','<div id="moonMenu" class="hostMenu"></div><p>收录 7 个主天体的 21 颗代表性卫星。局部轨道以主天体为中心，距离单位为千米。</p>');
+    const menu=$('moonMenu');
+    for (const {parent,moons} of Object.values(systems)) {
+      const button=document.createElement('button');
+      button.innerHTML=thumbnail(parent)+'<span>'+parent.name+'</span><small>'+moons.length+' 颗</small>';
+      button.onclick=()=>{
+        $('details').close();
+        enterMoons(parent);
+      };
+      menu.append(button);
+    }
+    drawThumbnails(menu);
+  };
+  function solarControls() {
+    const local=!!state.parent;
+    const active=state.host==='sun' && !state.map && !state.aligned;
+    $('universe').classList.toggle('satellites',local);
+    $('solarNav').hidden=!active;
+    for (const button of $('solarNav').querySelectorAll('[data-range]')) {
+      button.setAttribute('aria-pressed',!local && button.dataset.range===state.range);
+    }
+    $('satelliteMenu').setAttribute('aria-pressed',local);
+    $('planeTools').hidden=!active;
+    $('axis').hidden=state.aligned || active;
+    $('beltSwitch').hidden=!active || local;
+    $('beltSwitch').textContent=state.range==='outer'?'柯伊伯带':'小行星带';
+    $('beltSwitch').setAttribute('aria-pressed',state.belts);
+    $('starDetail').setAttribute('aria-label',local?'查看'+state.parent.name+'特写':'查看恒星特写');
+    $('starDetail').title=$('starDetail').getAttribute('aria-label');
+    if (!active) return;
+    if (local) {
+      $('bioPanel').hidden=true;
+      $('stripInfo').querySelector('span').textContent='卫星轨道';
+      $('systemName').textContent=state.parent.name;
+      $('factsLine').textContent='卫星系 · 展示 '+state.bodies.length+' 颗卫星 · km';
+      $('backMap').querySelector('span').textContent='返回太阳系';
+      $('scene').setAttribute('aria-label',state.parent.name+'卫星系，拖动旋转，滚轮缩放');
+    } else if (state.range!=='planets') {
+      $('factsLine').textContent=state.range==='inner'?'内太阳系 · 四颗行星与主带天体':'外太阳系 · 四颗巨行星与四颗矮行星';
+      $('stripInfo').querySelector('span').textContent='轨道来源';
+    }
   }
   function buildHostMenu(node) {
     node.replaceChildren();
@@ -492,28 +629,38 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     return '<p>'+host.note+' '+link(host.source,host.citation)+' · '+extra+'</p>'+(host.binary?binaryInfo:'');
   }
   const mapNote='<p>太阳为原点。赤经、赤纬与距离确定三维位置，细虚线连接至赤道参考面。环线标记参考面上的距离，10 pc 圈以金色显示。近邻目录沿用各条目的参考历元，未自行外推到今天。半人马座 α A/B 在此比例下几乎重合，可用列表分别进入。</p>';
+  const solarNotes='<h3>黄道参考面与卫星</h3><p>太阳系以 J2000 平黄道面为水平面，画面角度表示镜头相对参考面的仰角。点击「黄道侧视」沿黄道面观察。侧视时平面光带的投影接近零。月球轨道倾角相对黄道面，其他卫星相对主天体赤道面。卫星的相位、升交点和近心点方向用于演示，海卫一按大于 90° 的倾角逆行。局部轨道总览采用示意平行光，特写使用日心方向。冥卫一按冥王星中心距绘制。</p>'+
+    '<p>特写保留同一时刻的天体位置。默认角度会为部分目标自动同框，手动调整视角后沿原方向拉近。拖动可绕目标环视，选择「同框」会转向另一颗天体。主天体的赤道方向参考 '+link('https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc','NAIF PCK00011')+' 在 J2000 的自转极。全景中的卫星间距单独压缩，真实比例下与行星共用标尺。月面朝向、自转相位、表面光照和背景星空为示意。</p>'+
+    '<p>卫星轨道见 NASA 行星资料表 · '+Object.values(systems).map(({parent})=>link(solar.moonReferences[parent.id],parent.name)).join(' · ')+
+    '。半径见 '+link(solar.satelliteRadii,'JPL 卫星物理参数')+'。半径和距离换算采用 '+link('https://ssd.jpl.nasa.gov/astro_par.html','1 AU = 149,597,870.7 km')+'。</p>'+
+    '<h3>主带与海王星外天体</h3><p>主带粒子取 2.1–3.3 AU，'+link('https://science.nasa.gov/solar-system/kuiper-belt/facts/','柯伊伯带主体')+'取 30–50 AU。两条带的点数、厚度和分布为视觉示意。虚线表示有独立轨道资料的小天体。阋神星属于离散盘。</p>'+
+    '<p>冥王星采用 Standish 与 Williams 表 8.10.2 的 J2000 根数，其余五颗采用 van Buitenen 转录的小行星中心资料（历元 JD 2461200.5）。按各自历元和表列周期推进固定轨道。</p>'+
+    solar.minors.map(p=>'<p>'+p.name+' · '+link(p.refs[0],'轨道')+' · '+link(p.refs[1],'半径')+'</p>').join('');
   const simNote='<p>太阳系采用 JPL 表 1 的 J2000 轨道根数，按恒星公转周期推进固定的开普勒椭圆，起点在 J2000.0 之后 2,000 天。地球位置用地月质心。省略长期变化与摄动，画面仅供演示。系外行星采用共面圆轨道及示意初相位。</p>'+
     '<p>点击行星或底栏缩略图即可锁定，再次点击回到主星。拖动旋转，向上滚动至近端进入锁定天体的特写，向下滚动可返回轨道并进入近邻星空。在近邻星空向上滚动可回到当前恒星系。</p>';
   function mapHelp() {
     modal(state.map?'三维近邻星空':'轨道与比例',
       (state.map?mapNote:(currentHost().binary?'':simNote)+provenance(currentHost()))+
-      '<h3>距离比例</h3><p>线性模式保留空间半径比例。压缩模式下，邻域距离按 asinh(d / 0.5 pc) 缩放，行星轨道按日心或星心距离的对数压缩，椭圆外形随映射改变。线性距离保留轨道几何，天体仍按展示尺寸绘制。每个系统单独缩放。图中的位置会受透视投影影响。</p>'+sizeSources);
+      '<h3>距离比例</h3><p>邻域的压缩距离按 asinh(d / 0.5 pc) 显示。舒展视图按星心距离的幂次压缩，线性距离和真实比例保留轨道几何。透视会影响屏幕上的间距。各系统单独取景。</p>'+sizeSources+
+      (!state.map && state.host==='sun'?solarNotes:''));
   }
   $('mapHelp').onclick=mapHelp;
   $('stripInfo').onclick=mapHelp;
   function sources() {
     const rows=Object.values(hosts).map(host=>'<details><summary>'+host.name+' · '+host.planets.length+' 颗</summary>'+provenance(host)+'</details>');
-    modal('星图数据来源 · v0.4','<h3>恒星和行星</h3><p>2026-12-15 核对 NASA 系外行星档案和 JPL 行星参数。仅绘制已确认行星，保留各恒星分量的归属。轨道表显示文献中心值，误差与备选解见原始资料。</p>'+rows.join('')+
+    modal('星图数据来源 · v0.5','<h3>恒星和行星</h3><p>2026-12-15 核对 NASA 系外行星档案和 JPL 行星参数。行星计数仅含已确认行星，矮行星、小行星和卫星另列。轨道表显示文献中心值，误差与备选解见原始资料。</p>'+rows.join('')+
       '<p>太阳邻域采用 '+link(censusUrl,'Reylé 等（2021）表 A.1')+' 的天球坐标和视差。TRAPPIST-1 位于 10 pc 外，采用 NASA 档案坐标及 '+link('https://academic.oup.com/view-large/403121406','距离表')+' 的 12.43 pc。</p>'+
       '<h3>光子谱与整细胞吸收谱</h3>'+spectrumSources()+
       '<p>太阳、比邻星、TRAPPIST-1 的示意光带使用 5 条吸收谱对应的 15 个历史相容度。巴纳德星、GJ 411 和波江座 ε 仅演示随距离变化的光量。</p>'+
-      '<h3>示意与尺度</h3>'+simNote+mapNote+sizeSources+
+      '<h3>示意与尺度</h3>'+simNote+mapNote+sizeSources+solarNotes+
       '<h3>图像与模型</h3><p>太阳系行星球面采用 NASA Visualization Technology Applications and Development（VTAD）模型，火星署名 NASA/JPL-Caltech。几何贴图投影到经纬网格后由本图重建光照，自转方向与展示姿态仅供示意。土星环为程序绘制。</p>'+
       '<p>'+hosts.sun.planets.map(body=>link(window.atlasAssets[body.id].page,body.name)).join(' · ')+'</p>'+
       '<p>太阳默认光球为程序示意，极紫外层取自 '+link('https://svs.gsfc.nasa.gov/30362/','NASA/JPL · STEREO 与 SDO 2012 年日面图')+'，即 30.4 nm 的伪彩色合成图。太阳物理量见 '+link('https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html','NASA 太阳参数表')+'。</p>'+
+      '<p>月球采用 '+link(window.atlasAssets.moon.page,"NASA’s Scientific Visualization Studio · CGI Moon Kit")+' 的 LRO 拼图。火卫一、二由 NASA/JPL-Caltech 提供。以下天体采用 NASA 发布的模型底图，近似为球面。'+
+      Object.values(systems).flatMap(system=>system.moons).concat(solar.minors).filter(p=>window.atlasAssets[p.art].page && p.id!=='moon').map(p=>link(window.atlasAssets[p.art].page,p.name)).join(' · ')+'。其余小天体与卫星采用示意纹理。</p>'+
       '<p>系外行星的表面、云层和色彩均为艺术想象。光带仅表示假设光量偏好。生物适生结论还需要额外的物理和生理约束。</p>');
   }
-  function renderView(keepCamera=false) {
+  function renderView(keepCamera=false,previousView=null) {
     const host=currentHost();
     const inMap=state.map;
     $('universe').classList.toggle('starMap',inMap);
@@ -523,12 +670,12 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     $('stripInfo').querySelector('span').textContent=host.binary?'双星轨道示意':state.host==='sun'?'JPL 椭圆轨道':'圆轨道示意';
     $('infoCard').hidden=inMap||Boolean(host.anchor);
     $('bioPanel').hidden=inMap||!host.anchor||state.aligned;
-    $('align').hidden=inMap||!!host.binary;
+    $('align').hidden=inMap || !!host.binary || !!state.parent || state.range!=='planets';
     $('align').textContent=state.aligned?'返回轨道':'一字排开';
     $('align').setAttribute('aria-pressed',state.aligned);
     $('measure').hidden=!state.aligned||!radiusKm[state.host];
     $('measure').setAttribute('aria-pressed',state.measured);
-    $('axis').hidden=state.aligned;
+
     $('clock').hidden=$('scrub').hidden=state.aligned;
     $('lineLegend').hidden=!state.aligned;
     $('lineLegend').textContent=state.measured?'行星半径等比例 · 恒星另计':'按轨道距离排序 · 大小示意';
@@ -547,7 +694,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     $('quickHost').hidden=inMap;
     for (const b of $('quickHost').children) b.setAttribute('aria-pressed',b.dataset.host===state.host);
     syncLock();
-    $('wheelHelp').textContent=inMap?'上滚进入当前恒星系　·　点击恒星切换':'上滚看特写　·　下滚到近邻星空';
+
     $('scene').setAttribute('aria-label',(inMap?'三维近邻星空':host.name+' 轨道图')+'，拖动或用方向键旋转，滚轮或加减键缩放，按 0 复位');
     if (inMap) buildHostMenu($('mapList'));
     else if (!host.anchor) {
@@ -557,18 +704,19 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       $('otherPortrait').onclick=()=>showPortrait(null);
       $('moreOrbits').onclick=mapHelp;
     }
+    solarControls();
     showScale();
-    $('scaleMode').hidden=state.aligned||$('scaleMode').hidden;
-    bodyDetail(host.planets.find(p=>p.id===state.picked));
+    bodyDetail(lockedPlanet());
     if (keepCamera) scene.schedule();
-    else scene.rebuild();
+    else scene.rebuild(previousView);
   }
-  const defaultLinear = id=>id==='proxima' || hosts[id].planets.length===1;
+  const defaultLinear = id=>id==='proxima';
   function enter(id) {
     if (state.map) scene.crossfade(false,id);
     if (hosts[id].binary) state.aligned=false;
     state.measured=state.measured && !!radiusKm[id];
-    Object.assign(state,{host:id,hidden:false,map:false,picked:null,linear:defaultLinear(id),days:0});
+    Object.assign(state,{host:id,hidden:false,map:false,picked:null,parent:null,range:'planets',
+      linear:defaultLinear(id),physical:false,days:0});
     play(false);
     $('elapsed').textContent='+0.00 天';
     setRate({sun:20,proxima:.5,trappist1:.2,barnard:.2,epsilon:100,gj411:1,alphaA:1000,alphaB:1000}[id]);
@@ -578,14 +726,18 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   let returnState;
   function toggleMap() {
     if (state.inspecting) closePortrait();
+    if (state.parent) {
+      leaveMoons();
+      return;
+    }
     if ($('universe').classList.contains('minimal')) $('clearSky').click();
     scene.crossfade(!state.map);
     if (state.map) {
       Object.assign(state,returnState,{map:false});
     } else {
-      const {aligned,measured,linear,picked}=state;
-      returnState={aligned,measured,linear,picked};
-      Object.assign(state,{map:true,aligned:false,measured:false,linear:false,picked:null});
+      const {aligned,measured,linear,picked,physical}=state;
+      returnState={aligned,measured,linear,picked,physical};
+      Object.assign(state,{map:true,aligned:false,measured:false,linear:false,physical:false,picked:null});
     }
     play(false);
     buildStrip();

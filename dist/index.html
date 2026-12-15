@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="space.css">
   <link rel="stylesheet" href="research.css">
   <link rel="stylesheet" href="portraits.css">
+  <link rel="stylesheet" href="solar.css">
   <script defer src="profiles.js"></script>
   <script defer src="spectra.js"></script>
   <script defer src="art/star.js"></script>
@@ -19,7 +20,9 @@
   <script defer src="jpl.js"></script>
   <script defer src="portraits.js"></script>
   <script defer src="assets.js"></script>
+  <script defer src="solar.js"></script>
   <script defer src="lighting.js"></script>
+  <script defer src="orbit-world.js"></script>
   <script defer src="scene.js"></script>
   <script defer src="space.js"></script>
   <script defer src="app.js"></script>
@@ -75,6 +78,12 @@
       <canvas id="scene" role="img" tabindex="0" aria-label="三维轨道图，拖动或用方向键旋转，滚轮或加减键缩放，按 0 复位"></canvas>
       <button id="starDetail" aria-label="查看恒星特写" title="查看恒星特写"></button>
       <div id="markers"></div>
+      <div id="solarNav" role="group" aria-label="太阳系观测范围" hidden>
+        <button data-range="inner">内太阳系</button>
+        <button data-range="planets">八大行星</button>
+        <button data-range="outer">海王星外</button>
+        <button id="satelliteMenu">卫星系<svg><use href="#down"/></svg></button>
+      </div>
       <div id="coordinateTools">
         <button id="clearSky" aria-label="隐藏面板" title="隐藏面板" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
         <button id="axis" title="俯视轨道" aria-label="俯视轨道"><svg><use href="#plane"/></svg></button>
@@ -85,19 +94,29 @@
         </div>
       </div>
       <div id="scaleBox">
+        <button id="beltSwitch" hidden aria-pressed="true">小行星带</button>
         <button id="align" aria-pressed="false">一字排开</button>
         <button id="measure" aria-pressed="false" hidden>行星等比例</button>
         <button id="scaleMode" title="切换距离比例"></button>
         <button id="mapHelp" aria-label="轨道和视角说明" title="轨道和视角说明"><svg><use href="#info"/></svg></button>
       </div>
+      <div id="planeTools" hidden>
+        <span id="cameraHeight"></span>
+        <button id="planeAngle" title="沿参考面侧视"></button>
+        <button id="lookDown" title="切换斜视与俯视">俯视</button>
+      </div>
       <div id="gesture"><button id="lockAction" title="查看锁定天体"><svg><use href="#focus"/></svg><span></span></button><span id="wheelHelp"></span></div>
     </div>
     <section id="inspection" aria-label="天体特写" hidden>
       <button id="exitPortrait">返回轨道</button>
+      <div id="viewTools">
+        <label class="pairControl"><span>同框</span><select id="companion" aria-label="选择同框天体"></select></label>
+        <button id="readPanel" aria-expanded="true" aria-controls="bodyPanel">收起资料</button>
+      </div>
       <article id="bodyPanel" aria-live="polite"></article>
       <div id="portraitDeck">
         <div id="portraitStrip" role="group" aria-label="切换特写天体"></div>
-        <span>拖动旋转　·　向下滚动返回</span>
+        <span>拖动环视　·　向下滚动返回</span>
       </div>
     </section>
     <div class="systemHead">

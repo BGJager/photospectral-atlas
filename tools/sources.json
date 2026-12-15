@@ -70,5 +70,135 @@
     "credit": "NASA Visualization Technology Applications and Development (VTAD)",
     "render": "neptune.png",
     "renderSha256": "471826354bab45d381ba552503ac138c779e3ae539b5f14206c42426195077cd"
+  },
+  "callisto": {
+    "page": "https://science.nasa.gov/resource/callisto-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/c/Callisto_1_4821.glb",
+    "sha256": "0bdbd5600a4be4bef4bd85e53f6226f49e73a66c85310219402627e59457c303",
+    "layout": "mesh",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "callisto.webp",
+    "width": 1024,
+    "renderSha256": "2dbeabbbf7c13f33876ab03d9de8f6c9c2744b3fbab436bb3339a7344efa00b7"
+  },
+  "ceres": {
+    "page": "https://science.nasa.gov/resource/ceres-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/c/Ceres_1_1000.glb",
+    "sha256": "c43ec43aa8fb90aa8cf30660c2f2853cfac408d38149d1dc470490f4f4aa9899",
+    "layout": "mesh",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "ceres.webp",
+    "width": 1024,
+    "renderSha256": "a6784ea261bfe88e6212cb3065ddbd2df0283ed3806001092d60d43b1fed9fa1"
+  },
+  "charon": {
+    "page": "https://science.nasa.gov/resource/charon-3d-model/",
+    "model": "https://science.nasa.gov/wp-content/uploads/2023/09/Charon_1_2.glb",
+    "sha256": "3677525ff10e15f3d9cd0f0152801ed27ac3c277f8aad15056fe01cba20b2dbe",
+    "layout": "mesh",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "charon.webp",
+    "width": 1024,
+    "renderSha256": "20a8f417af68d877129101eedd442b889d771b641c0b14be989596b18ef90f1b"
+  },
+  "enceladus": {
+    "page": "https://science.nasa.gov/resource/enceladus-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/e/Enceladus_1_504.glb",
+    "sha256": "7548234bae15047d6c1af6bec4f348748b1acae7d4e7bfbe50e5bb3dda75506f",
+    "layout": "mesh",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "enceladus.webp",
+    "width": 1024,
+    "renderSha256": "cda7075948babdeb361c96dbe90f8277e1a8ae3f3af491bc88855fc773b7e575"
+  },
+  "europa": {
+    "page": "https://science.nasa.gov/resource/europa-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/e/Europa_1_3138.glb",
+    "sha256": "fe88cbe326574a658c9d3b0885d1a38deea3ebfb354772eb3b95fe0f3f3d542c",
+    "layout": "mesh",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "europa.webp",
+    "width": 1024,
+    "renderSha256": "f28acf3ced37b79512bd78a9b2c8b7ac7350da611f6220ac64b5a8d31ae18afd"
+  },
+  "ganymede": {
+    "page": "https://science.nasa.gov/resource/ganymede-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/g/Ganymede_1_5268.glb",
+    "sha256": "367bc128197bf1d25ef5af5269f2d1902aababaae167c3c8d6529443b0100d6f",
+    "layout": "mesh",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "ganymede.webp",
+    "width": 1024,
+    "renderSha256": "b0ff4f4bbd3fcd148416bcb46b1a7321f5af2328a121bb7675efb2c672d9a97c"
+  },
+  "io": {
+    "page": "https://science.nasa.gov/resource/io-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/i/Io_1_3643.glb",
+    "sha256": "118a6bf7eda476ea6b454039f621778189141a82acb3ad0aaa762f1771c5a723",
+    "layout": "mesh",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "io.webp",
+    "width": 1024,
+    "renderSha256": "8104fe0c511d146bb9fb2b29e91500af37f6fb31a3a816ba47110588f2f97b68"
+  },
+  "pluto": {
+    "page": "https://science.nasa.gov/resource/pluto-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/p/l/Pluto_1_2374.glb",
+    "sha256": "9915e6874ff7e7cd64faf8ef016ea16de6c8058417c42909efa099a88f2dd25b",
+    "layout": "mesh",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "pluto.webp",
+    "width": 1024,
+    "renderSha256": "3fc458a2d9ce3454a42025788411b4ebb89c86c7e3d6fbf1f8f4b60bc374027d"
+  },
+  "titan": {
+    "page": "https://science.nasa.gov/resource/titan-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/t/Titan_1_5150.glb",
+    "sha256": "9e92e30902a26130895bf2558172d7f36186eb4a51368a60bc3ec1d01134fde4",
+    "layout": "mesh",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "titan.webp",
+    "width": 1024,
+    "renderSha256": "faf48abea69dbda4310d140132917848d3da5f5e890a5bf2caf08c07147ef528"
+  },
+  "triton": {
+    "page": "https://science.nasa.gov/resource/triton-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/t/Triton_1_2707.glb",
+    "sha256": "a25df7ee7fe8679e3da8cca7f1a09ec7241ad5e0c7ad97a39f057b8c1a0043ce",
+    "layout": "mesh",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "triton.webp",
+    "width": 1024,
+    "renderSha256": "d98b9f0c4f41df3da1f82e5d66ebb5fb893fcbba692da88645ab012859f1199a"
+  },
+  "vesta": {
+    "page": "https://science.nasa.gov/resource/vesta-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/v/Vesta_1_100.glb",
+    "sha256": "6f00df4977c211a75fce65dd2badc9f39b12b58d3386e130c89f491dbc8f530b",
+    "layout": "mesh",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "vesta.webp",
+    "width": 1024,
+    "renderSha256": "6c5863f1088ab2d88c75830f8a6f6373a0b4ab1c2074847a408a3f1f5b2d4b56"
+  },
+  "deimos": {
+    "page": "https://science.nasa.gov/resource/deimos-mars-moon-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/mars/resources/gltf_files/24879_Deimos_1_1000.glb",
+    "sha256": "5d5da763970acffe88aac26d3c3bd0fa66c5bef251d1bb4bfe2ae5fd723507e4",
+    "layout": "mesh",
+    "credit": "NASA/JPL-Caltech",
+    "render": "deimos.webp",
+    "width": 1024,
+    "renderSha256": "49f7068ec32eb2b5f32c2f1676fd4d32559d08a21ece18b96ab47b01eeff9ed3"
+  },
+  "phobos": {
+    "page": "https://science.nasa.gov/resource/phobos-mars-moon-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/mars/resources/gltf_files/24878_Phobos_1_1000.glb",
+    "sha256": "757712101e4fbcf9527942ee664a3bc6dfe3ab460466b760f4bf51ee85dbd8d3",
+    "layout": "mesh",
+    "credit": "NASA/JPL-Caltech",
+    "render": "phobos.webp",
+    "width": 1024,
+    "renderSha256": "0fda9f9dcd5bcc837741c69136f1312b79cf65a35787e01e6b6e9fdb3cc99847"
   }
 }

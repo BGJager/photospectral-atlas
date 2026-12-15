@@ -16,7 +16,32 @@ window.spheres = (() => {
     saturn:[248,219,150], 'trappist1-e':[108,176,231]
   };
 
+  // Neutral, low-contrast relief for bodies without an observational map.
+  function illustrativeSurface(tint) {
+    const width=512, height=256;
+    const data=new Uint8ClampedArray(width*height*4);
+    for (let j=0;j<height;j++) {
+      const lat=Math.PI*(.5-j/height);
+      for (let i=0;i<width;i++) {
+        const angle=tau*i/width;
+        const x=Math.cos(lat)*Math.cos(angle);
+        const z=Math.cos(lat)*Math.sin(angle);
+        const y=Math.sin(lat);
+        let signal=1;
+        for (const frequency of [6,16,38,89,190]) {
+          signal+=.074*Math.sin(frequency*x+3*Math.sin(frequency*y))*Math.cos(frequency*z-2*y);
+        }
+        const index=(j*width+i)*4;
+        for (let c=0;c<3;c++) data[index+c]=tint[c]*signal;
+        data[index+3]=255;
+      }
+    }
+    return {width,height,data};
+  }
+
   function material(key, redraw) {
+    const tint=window.atlasAssets[key]?.tint;
+    if (tint && !materials.has(key)) materials.set(key,{levels:[illustrativeSurface(tint)]});
     if (!materials.has(key)) {
       const entry = {waiting:new Set()};
       materials.set(key,entry);
@@ -230,8 +255,8 @@ window.spheres = (() => {
       const ring=key==='saturn';
       const extent=ring?2.33:1.045;
       const azimuth=camera.azimuth+(offsets[type]||0);
-      const tilt=camera.tilt+(ring ? .36 : 0);
-      const roll=(camera.roll||0)+(ring?-.25:0);
+      const tilt=camera.tilt+(ring && !camera.local ? .36 : 0);
+      const roll=(camera.roll||0)+(ring && !camera.local ? -.25 : 0);
       const ideal=2*r*extent*(camera.dpr||1)*1.28;
       const size=camera.fast ? clampResolution(ideal) : Math.min(780,Math.max(38,2*Math.ceil(ideal/2)));
       const levels=material(key,redraw);

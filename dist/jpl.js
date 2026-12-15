@@ -22,7 +22,7 @@
   const turn = 2 * Math.PI;
   const cache = new Map();
 
-  // Compute geometry in AU, then use the same radial display law as the light band.
+  // Use AU for heliocentric distances and km in a parent's local frame.
   // A linear display preserves the exact ellipse and its focus.
   function geometry(el, a, radial) {
     const argument = (el.peri - el.node) * rad;
@@ -44,20 +44,21 @@
     }
     const path = Array.from({length:160}, (_,k) => at(turn * k / 160));
     path.push(path[0]);
-    return {reference:radial(1),at,path};
+    return {reference:radial(1),edge:radial(a),at,path};
   }
 
   window.JPL_ELEMENTS = elements;
   window.solarOrbit = function solarOrbit(body, days, radial) {
-    const el = elements[body.id];
+    const el = body.elements || elements[body.id];
     let orbit = cache.get(body.id);
-    if (orbit?.reference !== radial(1)) {
+    if (orbit?.reference !== radial(1) || orbit.edge !== radial(body.a)) {
       orbit = geometry(el, body.a, radial);
       cache.set(body.id, orbit);
     }
-    // Fixed J2000 ellipses advanced with constant mean motion for visualisation.
+    // Advance from the element epoch, or from the illustrative lunar phases at day zero.
     // Secular rates and perturbations are omitted, so times are illustrative.
-    const M = (el.L - el.peri) * rad + turn * (days % body.period) / body.period;
+    const elapsed = body.moon ? days : days + (2451545 - (el.epoch || 2451545));
+    const M = (el.L - el.peri) * rad + turn * (elapsed % body.period) / body.period;
     let E = M + el.e * Math.sin(M);
     for (let step = 0; step < 8; step++) {
       const correction = (M - E + el.e * Math.sin(E)) / (1 - el.e * Math.cos(E));
