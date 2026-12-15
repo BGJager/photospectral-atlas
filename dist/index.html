@@ -9,12 +9,16 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="space.css">
   <link rel="stylesheet" href="research.css">
+  <link rel="stylesheet" href="portraits.css">
   <script defer src="profiles.js"></script>
   <script defer src="spectra.js"></script>
   <script defer src="art/star.js"></script>
   <script defer src="sky.js"></script>
   <script defer src="chart.js"></script>
   <script defer src="catalog.js"></script>
+  <script defer src="jpl.js"></script>
+  <script defer src="portraits.js"></script>
+  <script defer src="assets.js"></script>
   <script defer src="lighting.js"></script>
   <script defer src="scene.js"></script>
   <script defer src="space.js"></script>
@@ -86,8 +90,16 @@
         <button id="scaleMode" title="切换距离比例"></button>
         <button id="mapHelp" aria-label="轨道和视角说明" title="轨道和视角说明"><svg><use href="#info"/></svg></button>
       </div>
-      <div id="gesture">拖动旋转　·　滚轮缩放　·　点击行星查看详情</div>
+      <div id="gesture"><button id="lockAction" title="查看锁定天体"><svg><use href="#focus"/></svg><span></span></button><span id="wheelHelp"></span></div>
     </div>
+    <section id="inspection" aria-label="天体特写" hidden>
+      <button id="exitPortrait">返回轨道</button>
+      <article id="bodyPanel" aria-live="polite"></article>
+      <div id="portraitDeck">
+        <div id="portraitStrip" role="group" aria-label="切换特写天体"></div>
+        <span>拖动旋转　·　向下滚动返回</span>
+      </div>
+    </section>
     <div class="systemHead">
       <button id="backMap"><svg><use href="#cluster"/></svg><span>近邻星空</span></button>
       <h1><button id="systems" aria-label="切换恒星系"><span id="systemName"></span><svg><use href="#down"/></svg></button></h1>

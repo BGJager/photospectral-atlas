@@ -1,0 +1,74 @@
+{
+  "mercury": {
+    "page": "https://science.nasa.gov/resource/mercury-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/m/Mercury_1_4878.glb",
+    "sha256": "0222fa976a5bb3ae3222eeddaaa7150656837a97c515f065eb855e0b1dd2ab94",
+    "layout": "cube",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "mercury.webp",
+    "renderSha256": "994abb3ac61544482e0a6018a5e95ace8aab133290a4d316ffe2c8bd502f4b31"
+  },
+  "venus": {
+    "page": "https://science.nasa.gov/resource/venus-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/v/Venus_1_12103.glb",
+    "sha256": "6aa26809feeb74fee371c43e9904112a76ebb3df15696e6e75297c0fce063bf9",
+    "layout": "cylindrical",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "venus.png",
+    "renderSha256": "95ec00618445e786598ddab5b467af9d496016d984d23c26a427b99ef9047f23"
+  },
+  "earth": {
+    "page": "https://science.nasa.gov/resource/earth-with-clouds-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/e/EarthClouds_1_12756.glb",
+    "sha256": "f0989772fa9ab1aeee32911df9b5da4ee1a938580414357ace51c9e05b5f3929",
+    "layout": "cube",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "earth.webp",
+    "renderSha256": "51fbb0e2a36236047a068581df3dbc5e9dc86809cab889e7e94afe4cb5197f17"
+  },
+  "mars": {
+    "page": "https://science.nasa.gov/resource/planet-mars-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/mars/resources/gltf_files/24881_Mars_1_6792.glb",
+    "sha256": "0d27fc65fe3e6a5847cf0cd3a5c951538afdd49bd0513607d8a70e8ab1d8d7ac",
+    "layout": "cube",
+    "credit": "NASA/JPL-Caltech",
+    "render": "mars.webp",
+    "renderSha256": "15cfee8858cee4ea56d8c322d190db02cd868cef228e441bf718f3f7e3cb15c3"
+  },
+  "jupiter": {
+    "page": "https://science.nasa.gov/resource/jupiter-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/j/Jupiter_1_142984.glb",
+    "sha256": "8edc4e9b88b73ca1b125a258f0ecaef7fc6494a7cadda37704af459a119f4870",
+    "layout": "cube",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "jupiter.webp",
+    "renderSha256": "77c8da3b7a2ba72e8b05542ba1cc3f93628956c51ca0c69cecb902c18de2666a"
+  },
+  "saturn": {
+    "page": "https://science.nasa.gov/resource/saturn-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/s/Saturn_1_120536.glb",
+    "sha256": "8dbfde533b13e938408d8aded1d1ce48a084806233f67775371d83013dba7d38",
+    "layout": "cube",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "saturn.webp",
+    "renderSha256": "b95f03ae6bbcdb69d2530c96885d3424eeae64e17ed7883e29464ce85df4cdc3"
+  },
+  "uranus": {
+    "page": "https://science.nasa.gov/resource/uranus-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/u/Uranus_1_51118.glb",
+    "sha256": "9c56f96bbfa82d923479c3dd83a00c35238a36addcfbcc61916f1377fe586bd5",
+    "layout": "cylindrical",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "uranus.png",
+    "renderSha256": "cf72fd1f5a8fd2ca14d268503db7f94b57adab8be3b80b3a1dc460644c97be28"
+  },
+  "neptune": {
+    "page": "https://science.nasa.gov/resource/neptune-3d-model/",
+    "model": "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/n/Neptune_1_49528.glb",
+    "sha256": "2fc3af08d56ed429b9cc56b95d151102aa5807ea958e7cb8806a42e12a699ba8",
+    "layout": "cylindrical",
+    "credit": "NASA Visualization Technology Applications and Development (VTAD)",
+    "render": "neptune.png",
+    "renderSha256": "471826354bab45d381ba552503ac138c779e3ae539b5f14206c42426195077cd"
+  }
+}

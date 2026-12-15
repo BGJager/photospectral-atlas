@@ -5,8 +5,11 @@ window.spheres = (() => {
   const tau = Math.PI * 2;
   const materials = new Map();
   const aliases = {alphaA:'sun',alphaB:'k',barnard:'m',gj411:'m'};
-  const offsets = {alphaA:2.3,alphaB:-1.8,barnard:-1.69,gj411:3.15};
-  const lights = {sun:'255,211,139',k:'255,173,97',m:'255,117,63',late:'255,87,45'};
+  const offsets = {earth:-1.1,jupiter:-1.17,alphaA:2.3,alphaB:-1.8,barnard:-1.69,gj411:3.15};
+  const lights = {euv:'255,97,28',sun:'255,211,139',k:'255,173,97',m:'255,117,63',late:'255,87,45'};
+  // Polar / equatorial axis ratios from the eight NASA model meshes.
+  const flattening={earth:.996647,mars:.994111,jupiter:.935126,saturn:.902038,
+    uranus:.977073,neptune:.982919};
   const atmospheres = {
     earth:[60,149,255],venus:[255,203,110],mars:[220,103,52],
     neptune:[55,132,255],uranus:[134,224,255],jupiter:[230,199,164],
@@ -21,9 +24,9 @@ window.spheres = (() => {
       img.onload = () => {
         const source = document.createElement('canvas');
         source.width=img.width;
-        source.height=img.height;
+        source.height=img.width/2;
         const ctx=source.getContext('2d');
-        ctx.drawImage(img,0,0);
+        ctx.drawImage(img,0,0,source.width,source.height);
         // Pre-filter the maps so distant globes stay stable while the camera moves.
         entry.levels=[];
         ctx.imageSmoothingQuality='high';
@@ -39,7 +42,7 @@ window.spheres = (() => {
         entry.waiting.clear();
         console.warn('Unable to load globe material',key);
       };
-      img.src=window.ATLAS_MAPS?.[key] || 'materials/'+key+'.webp';
+      img.src=window.ATLAS_MAPS?.[key] || 'materials/'+(window.atlasAssets[key]?.file || key+'.webp');
     }
     const entry=materials.get(key);
     if (!entry.levels && !entry.failed) entry.waiting.add(redraw);
@@ -54,19 +57,42 @@ window.spheres = (() => {
     const irregular=.5+.5*Math.sin(13*phi+y*26)*Math.cos(phi*7-y*11);
     return {y,x:length*Math.cos(phi),z:length*Math.sin(phi),size:.03+.24*irregular**3};
   });
-  function corona(ctx,key,r,azimuth,tilt,roll) {
+  // Zooming does not change the projected longitudes. Cache the radial glow
+  // separately from the rotating filaments so each frame composites two layers.
+  const glows=new Map();
+  function glow(key) {
+    if (glows.has(key)) return glows.get(key);
+    const disk=document.createElement('canvas');
+    disk.width=disk.height=640;
+    const ctx=disk.getContext('2d');
     const colour=lights[key];
-    ctx.save();
-    ctx.globalCompositeOperation='screen';
-    const gradient=ctx.createRadialGradient(0,0,0,0,0,6.5*r);
+    const gradient=ctx.createRadialGradient(320,320,0,320,320,320);
     for(const [d,alpha] of [[0,.9],[.975,.86],[1,.82],[1.045,.52],[1.15,.3],[1.44,.14],[2.05,.066],[3.6,.021],[6.5,0]]) {
       gradient.addColorStop(d/6.5,'rgba('+colour+','+alpha+')');
     }
     ctx.fillStyle=gradient;
-    ctx.fillRect(-6.5*r,-6.5*r,13*r,13*r);
-    if (r>17) {
+    ctx.fillRect(0,0,640,640);
+    glows.set(key,disk);
+    return disk;
+  }
+
+  function corona(target,key,r,azimuth,tilt,roll,frame) {
+    target.drawImage(glow(key),-6.5*r,-6.5*r,13*r,13*r);
+    if (r<=17) return;
+    const signature=[azimuth,tilt,roll].join('|');
+    if (frame.coronaView!==signature) {
+      frame.coronaView=signature;
+      if (!frame.arcs) {
+        frame.arcs=document.createElement('canvas');
+        frame.arcs.width=frame.arcs.height=640;
+      }
+      const colour=lights[key];
+      const ctx=frame.arcs.getContext('2d');
+      ctx.clearRect(0,0,640,640);
+      ctx.save();
+      ctx.translate(320,320);
       ctx.rotate(roll);
-      ctx.scale(r,r);
+      ctx.scale(250,250);
       const ca=Math.cos(azimuth), sa=Math.sin(azimuth), ct=Math.cos(tilt), st=Math.sin(tilt);
       ctx.lineCap='round';
       for (const tip of filaments) {
@@ -83,8 +109,10 @@ window.spheres = (() => {
         ctx.quadraticCurveTo(x*(1+h)-.038*y,y*(1+h)+.038*x,x-.071*y,y+.071*x);
         ctx.stroke();
       }
+      ctx.restore();
     }
-    ctx.restore();
+    const edge=1.28*r;
+    target.drawImage(frame.arcs,-edge,-edge,edge*2,edge*2);
   }
 
   // One tilted plane for both the rings and their shadow. Intersecting it in
@@ -106,6 +134,9 @@ window.spheres = (() => {
     const scale=n/(2*extent);
     const warm=host==='late' ? .22 : host==='m' ? .15 : host==='k' ? .06 : 0;
     const sine=Math.sin(azimuth),cosine=Math.cos(azimuth);
+    const q=flattening[view.key] || 1;
+    const k=1/(q*q)-1;
+    const A=1+k*st*st;
     const ringSun=ly*(-ct*cr)+lx*(ct*sr)+phase*st;
     const width=map?.width || 0, height=map?.height || 0;
     const surface=map?.data;
@@ -117,49 +148,55 @@ window.spheres = (() => {
         if (d2>1.08 && !ring) continue;
         const u=x*cr+y*sr, v=y*cr-x*sr;
         const idx=4*(row*n+col);
-        const nz=Math.sqrt(Math.max(0,1-d2));
+        // Solve |p|² + k (p · polarAxis)² = 1 along the viewing ray.
+        const B=-k*v*ct*st;
+        const discriminant=A*(1-d2)-k*v*v*ct*ct;
+        const nz=(Math.sqrt(Math.max(0,discriminant))-B)/A;
+        const edgeDistance=discriminant/A;
         const planarLight=x*lx+y*ly;
         let red=0,green=0,blue=0,alpha=0;
-        if (d2<=1) {
+        if (edgeDistance>=0) {
           // Invert the scene's roll and tilt. A wrap in longitude reveals the
           // opposite hemisphere, and the poles are continuous under rotation.
           const north=nz*st-v*ct, z=v*st+nz*ct;
           const longitude=Math.atan2(z*cosine-u*sine,u*cosine+z*sine);
-          const latitude=Math.asin(Math.min(1,Math.max(-1,north)));
-          const tx=Math.min(width-1,Math.floor((.5+longitude/tau)*width));
+          const latitude=Math.asin(Math.min(1,Math.max(-1,north/q)));
+          const tx=Math.floor(((.75-longitude/tau)%1)*width);
           const ty=Math.min(height-1,Math.floor((.5-latitude/Math.PI)*height));
           const i=4*(ty*width+tx);
           red=surface ? surface[i] : star ? 255 : 162;
           green=surface ? surface[i+1] : star ? 160 : 148;
           blue=surface ? surface[i+2] : star ? 74 : 137;
-          alpha=Math.min(1,(1-d2)*.5*scale+.35);
-          if (star) {
+          alpha=Math.min(1,edgeDistance*.5*scale+.35);
+          if (star && view.key!=='euv') {
             const limb=.72+.34*nz;
             const edge=Math.pow(1-nz,5);
             red=red*limb+12+65*edge;
             green=green*limb+7+69*edge;
             blue=blue*limb+4+46*edge;
-          } else {
-            const dot=planarLight+nz*phase;
+          } else if (!star) {
+            const normalLength=Math.sqrt(1+k*(1+k)*north*north);
+            const pointLight=planarLight+nz*phase;
+            const dot=(pointLight+k*north*ringSun)/normalLength;
             let light=.018+.012*nz+1.16*Math.sqrt(Math.max(0,dot));
             if (ring && Math.abs(ringSun)>.001) {
               const t=-north/ringSun;
-              if (t>0) light*=1-.82*ringOpacity(Math.sqrt(1+2*t*dot+t*t));
+              if (t>0) light*=1-.82*ringOpacity(Math.sqrt(Math.max(0,d2+nz*nz+2*t*pointLight+t*t)));
             }
-            const haze=Math.pow(1-nz,3)*Math.min(1,Math.max(0,dot+.13)*2.6);
+            const haze=Math.pow(1-(nz+k*st*north)/normalLength,3)*Math.min(1,Math.max(0,dot+.13)*2.6);
             red=red*light*(1+warm*.35)+haze*(atmosphere?.[0] || 31);
             green=green*light*(1-warm*.46)+haze*(atmosphere?.[1] || 26);
             blue=blue*light*(1-warm)+haze*(atmosphere?.[2] || 23);
           }
-        } else if (atmosphere && d2<1.08 && planarLight>0) {
+        } else if (atmosphere && edgeDistance>-.08 && planarLight>0) {
           [red,green,blue]=atmosphere;
-          alpha=.53*Math.exp(-75*(d2-1))*planarLight;
+          alpha=.53*Math.exp(75*edgeDistance)*planarLight;
         }
         if (ring && Math.abs(st)>.002) {
           const rz=v*ct/st;
           const radius=Math.sqrt(d2+rz*rz);
           const density=ringOpacity(radius);
-          if (density && (d2>1 || rz>nz)) {
+          if (density && (edgeDistance<0 || rz>nz)) {
             const along=planarLight+rz*phase;
             const shadowed=along<0 && radius*radius-along*along<1;
             const strength=shadowed ? .085 : .75+.28*Math.abs(ringSun);
@@ -178,6 +215,13 @@ window.spheres = (() => {
     }
   }
 
+  function clampResolution(ideal) {
+    if (ideal<=48) return 48;
+    if (ideal<=96) return 96;
+    if (ideal<=192) return 192;
+    return 320;
+  }
+
   function painter(redraw) {
     const frames=new Map();
     return function draw(ctx,type,x,y,r,camera,bearing=0,phase=1,host='sun') {
@@ -188,7 +232,8 @@ window.spheres = (() => {
       const azimuth=camera.azimuth+(offsets[type]||0);
       const tilt=camera.tilt+(ring ? .36 : 0);
       const roll=(camera.roll||0)+(ring?-.25:0);
-      const size=Math.min(camera.fast?320:780,Math.max(38,2*Math.ceil(r*extent*(camera.dpr||1)*1.28)));
+      const ideal=2*r*extent*(camera.dpr||1)*1.28;
+      const size=camera.fast ? clampResolution(ideal) : Math.min(780,Math.max(38,2*Math.ceil(ideal/2)));
       const levels=material(key,redraw);
       const map=levels?.find(level=>level.width<=size*3/extent) || levels?.at(-1);
       const signature=[size,!!map,azimuth,tilt,roll,bearing,phase,host].join('|');
@@ -201,12 +246,12 @@ window.spheres = (() => {
           frame.ctx=frame.canvas.getContext('2d');
           frame.buffer=frame.ctx.createImageData(size,size);
         } else frame.buffer.data.fill(0);
-        shade(frame.buffer,map,{azimuth,tilt,roll,bearing,phase,host},star,ring,atmospheres[key],extent);
+        shade(frame.buffer,map,{key,azimuth,tilt,roll,bearing,phase,host},star,ring,atmospheres[key],extent);
         frame.ctx.putImageData(frame.buffer,0,0);
       }
       ctx.save();
       ctx.translate(x,y);
-      if (star) corona(ctx,key,r,azimuth,tilt,roll);
+      if (star && key!=='euv') corona(ctx,key,r,azimuth,tilt,roll,frame);
       const edge=r*extent;
       ctx.drawImage(frame.canvas,-edge,-edge,2*edge,2*edge);
       ctx.restore();

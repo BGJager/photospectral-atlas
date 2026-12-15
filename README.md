@@ -1,13 +1,13 @@
 # 光合星图 · 10 pc Atlas
 
-交互原型 v0.3。通过三维星图查看 8 个恒星分量和 24 颗行星，切换光合生物，观察偏好的光照区域如何移动。太阳、比邻星和 TRAPPIST-1 提供 400–750 nm 光谱。所有收录已确认行星的系统均有可调光带。TRAPPIST-1 是 10 pc 样本外的对照。其余分量为半人马座 α A/B、巴纳德星、GJ 411 和波江座 ε。
+交互原型 v0.4。通过三维星图查看 8 个恒星分量和 24 颗行星，切换光合生物，观察偏好的光照区域如何移动。太阳、比邻星和 TRAPPIST-1 提供 400–750 nm 光谱。所有收录已确认行星的系统均有可调光带。TRAPPIST-1 是 10 pc 样本外的对照。其余分量为半人马座 α A/B、巴纳德星、GJ 411 和波江座 ε。
 
 ## 从 Git 仓库运行
 
-本版将 8 张程序生成的行星纹理作为构建产物。请在仓库根目录先生成这些纹理，再启动本地预览。依赖版本详见 `tools/render_maps.py` 文件头。
+本版将 6 张程序生成的行星纹理作为构建产物。请在仓库根目录先生成这些纹理，再启动本地预览。依赖版本详见 `tools/render_maps.py` 文件头。
 
 ```sh
-python tools/render_maps.py trappist1-c trappist1-d trappist1-e trappist1-f trappist1-g trappist1-h uranus venus
+python tools/render_maps.py trappist1-c trappist1-d trappist1-e trappist1-f trappist1-g trappist1-h
 python -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
@@ -19,7 +19,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 - “空间探索”默认从太阳系开始。点“近邻星空”可选恒星，点行星或底部缩略图查看轨道与来源。按播放键演示公转，可切换速度和回到起始相位。
 - 拖动旋转，滚轮或双指缩放。键盘聚焦星图后用方向键旋转，加减键缩放，0 复位。可切换俯视角，以及线性和压缩距离。
-- 点中央恒星或行星详情中的“特写”可进入图集。特写滑块可独立调节示意相位角，0° 朝向亮面，180° 朝向暗面。轨道视图的昼夜分界根据演示位置和相机方向变化。系外行星的地貌、云纹和色彩均属想象绘制。
+- 初始锁定主星。点击行星锁定它，再次点击即回到主星。向上滚至近端，镜头靠近锁定天体并显示参数。点中央恒星、底部锁定标记或“特写”也可进入。向下滚动从特写回到轨道，再向下滚至远端进入近邻星空。向上滚至近端可回到刚才的恒星系，保留视角、时间和锁定对象。横排和双星模式同样支持缩放。特写滑块可独立调节示意相位角，0° 朝向亮面，180° 朝向暗面。轨道视图的昼夜分界根据演示位置和相机方向变化。系外行星的地貌、云纹和色彩均属想象绘制。
 - 点“跟随”使镜头以选中行星为中心。拖动底部时间条可查看一个周期内的位置。默认以最外侧行星的周期为跨度，选中后改用该行星的周期，双星采用双星周期。播放到时间条末端会自动进入下一周期。
 - 点“一字排开”以横排比较天体，按半长轴排序、间距为展示设定。滚轮或双指放大后可左右拖动。太阳系和 TRAPPIST-1 可选“行星等比例”，只将各行星半径按同一比例绘制，恒星单独缩放。点“返回轨道”恢复公转视图。
 - 用眼睛图标隐藏面板，再次点按或按 Esc 恢复。拖动特写球体可转动，键盘可用方向键。
@@ -31,7 +31,11 @@ python -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 ## 空间、轨道与颜色
 
-`catalog.js` 记录截至 2026-12-15 核对的行星半长轴（AU）、公转周期（地球日）、出处及恒星空间坐标。太阳为原点，采用目录历元的赤经、赤纬和距离。星图中竖向虚线连接赤道参考面。10 pc 圆环表示平面刻度。压缩距离模式下，恒星距离按 asinh(d / 0.5 pc) 缩放，轨道半径按半长轴的对数映射。每个系统独立缩放。行星按共面圆轨道演示，起始相位、视角和放大尺寸均为展示设定。当前位置不可用于推算星历。半人马座 α A/B 在图中几乎重合，可用列表分别进入。候选信号不计入行星总数。[NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) · [JPL](https://ssd.jpl.nasa.gov/planets/approx_pos.html)
+`catalog.js` 记录截至 2026-12-15 核对的行星半长轴（AU）、公转周期（地球日）、出处及恒星空间坐标。太阳为原点，采用目录历元的赤经、赤纬和距离。星图中竖向虚线连接赤道参考面。10 pc 圆环表示平面刻度。压缩距离模式下，恒星距离按 asinh(d / 0.5 pc) 缩放，每个系统独立取景。半人马座 α A/B 在图中几乎重合，可用列表分别进入。候选信号不计入行星总数。[NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) · [JPL](https://ssd.jpl.nasa.gov/planets/approx_pos.html)
+
+太阳系采用 [JPL 表 1](https://ssd.jpl.nasa.gov/planets/approx_pos.html) 的 J2000.0 根数，在黄道参考系求出空间位置。地球采用地月质心。为拉开木星和土星，演示时间零点取 J2000.0 后 2,000 天。以 [JPL 恒星公转周期](https://ssd.jpl.nasa.gov/planets/phys_par.html) 推进平近点角，解开普勒方程，椭圆固定，省略长期变化和摄动。系外行星以共面圆轨道及示意初相位显示。时间条只记录演示经过的天数，实际星历请查询 [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/)。
+
+线性距离下空间位置与 AU 成比例。压缩距离下，星心距离 r 映射为 h + (1−h) ln(r/a₁) / ln(aₙ/a₁)，a₁ 和 aₙ 为最内及最外行星的半长轴，h 为显示内边距。太阳系 h = 0.25，比邻星 h = 0.43，其余系统 h = 0.29。单轨道使用线性距离。轨道与光带共用这套变换。压缩后的椭圆形状会发生变化，读数请用参数卡片中的 AU 值。代码见 `jpl.js` 和 `scene.js`。
 
 `profiles.js` 保存 5 条已有的整细胞吸收谱和 15 个已有的相对光谱相容度 C。PCC 6803 采用模拟太阳光状态，PCC 6912 采用模拟太阳光和远红光状态，MBIC 11017 采用白光和远红光状态。C 比较 400–750 nm 窗口内等总光子条件下的谱形重叠，以太阳与模拟太阳光下的 PCC 6803 为 1。吸收谱来自图像数字化和作者公开的数值表。[Battistuzzi 等（2023）图 6](https://doi.org/10.3389/fpls.2023.1070359) · [Oliver 等（2025）图 1a](https://doi.org/10.1111/nph.70188) · [Zenodo](https://doi.org/10.5281/zenodo.15308510)
 
@@ -39,11 +43,17 @@ python -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 巴纳德星、GJ 411 和波江座 ε 的光带仅展示距离效应，采用 Q = (r₀/r)²。三种菌株各有单独的假设目标光量，默认 1、1.4 和 0.75。这些设定没有吸收谱加权含义。半人马座 α A/B 仅提供双星轨道。
 
-`lighting.js` 在投影球面逐点求交，将法线反变换到天体经纬度，再从多分辨率的等距圆柱材质采样。光球采用示意性临边昏暗和立体活动弧，行星光照随恒星方向及相位角变化，土星环采用倾斜环面计算遮挡与投影。使用 Canvas 2D，适用于关闭 WebGL 的浏览器。星体外观、姿态、大小压缩、云带及背景均为展示参数。横排模式的相位角固定为 90°。
+## 美术、比例与复现
 
-轨道模式下恒星和行星分别缩放，单星的显示半径与以太阳半径表示的恒星半径的 0.23 次方相关，受最内轨道半径限制。已知行星按其相对地球半径的 0.43 次方缩放。行星横排示意采用 0.48 次方，等比例模式采用线性比例。其余行星以示意尺寸显示。具体数值见 `space.js`。行星半径来源为 [JPL](https://ssd.jpl.nasa.gov/planets/phys_par.html)、[Agol 等（2021）表 6](https://arxiv.org/pdf/2010.01074#page=21)，恒星半径来源为该文表 7、[Ribas 等（2017）表 11](https://www.aanda.org/articles/aa/pdf/2017/07/aa30582-17.pdf#page=11)、[Boyajian 等（2012）表 6](https://chara.gsu.edu/files/papers/2012_Boyajian_ApJ_757_112.pdf#page=11) 和下列双星文献。
+`lighting.js` 通过视线与椭球求交，从天体经纬度取样，按表面法线计算光照。日珥与球面一起旋转，土星环按倾斜环面计算投影及前后遮挡。行星的亮面朝向主星，横排模式用 90° 相位角，特写相位角由用户调节。材质使用多级预滤波，缩放时复用相近分辨率，停止后恢复细节。使用 Canvas 2D，可在关闭 WebGL 的浏览器运行。背景、姿态、色彩、照明和土星环均含示意处理。
 
-`tools/render_photospheres.py` 和 `tools/render_maps.py` 可分别生成四种恒星和 24 颗行星的 WebP 材质，依赖见脚本开头。地球海陆轮廓取自 [Natural Earth，经 QGIS 简化](https://github.com/qgis/QGIS/blob/master/resources/data/README_world_map.md)。托管站按需加载 `materials/`，离线包将相同的 WebP 编入 `offline.js`，由 `window.ATLAS_MAPS` 提供，避免本地画布的跨源读取限制。重新生成材质后可移除 HTML 对 `offline.js` 的引用，并通过本地静态服务器查看。其余 `tools/` 脚本提供细胞、缩略图与星空素材。美术方向参考了[氕氘氚的演示](https://www.bilibili.com/video/BV1GvhR6dE4P/)。
+默认轨道模式按视野尺度 U 显示单星和行星。主星半径为 0.114 U × (R★/R☉)^0.16，已知行星半径为 0.0153 U × (R/R⊕)^0.55，叠加透视。横排分别用 0.046 和 0.00625 作系数。相同景深下太阳、木星、地球的视直径大约为 1、0.50、0.13。视直径取景参考[氕氘氚演示视频](https://www.bilibili.com/video/BV1GvhR6dE4P/)中的横排画面，系数为本项目自行选取。线性距离下若最内行星靠近主星，则收小天体，微小行星用点标位。跟随模式放大目标。横排的“行星等比例”将已知行星半径按线性比例绘制，恒星单独缩放。暂无半径的行星采用示意尺寸。行星半径来源为 [JPL](https://ssd.jpl.nasa.gov/planets/phys_par.html)、[Agol 等（2021）表 6](https://arxiv.org/pdf/2010.01074#page=21)，恒星半径来源为该文表 7、[Ribas 等（2017）表 11](https://www.aanda.org/articles/aa/pdf/2017/07/aa30582-17.pdf#page=11)、[Boyajian 等（2012）表 6](https://chara.gsu.edu/files/papers/2012_Boyajian_ApJ_757_112.pdf#page=11) 和下列双星文献。
+
+八大行星底图及球体轴比来自 NASA 发布的三维模型。火星署名 NASA/JPL-Caltech，其余为 NASA Visualization Technology Applications and Development (VTAD)。原始 GLB、发布页、署名和源文件及输出文件的 SHA-256 见 `tools/sources.json`。在独立目录按键名保存 `earth.glb` 等文件后，执行 `node tools/render_vtad.mjs 输入目录 输出目录`（需要 FFmpeg 与 libwebp）。水星、地球、火星、木星和土星由模型网格及 UV 重新投影，金星、天王星和海王星直接采用模型内的 PNG。界面在本地重新构造椭球和光照。模型外观仅供展示。
+
+太阳特写可在模拟光球与 [NASA/JPL · 2012 年 STEREO 和 SDO 合成图](https://svs.gsfc.nasa.gov/30362/) 之间切换。极紫外为 30.4 nm 伪彩色观测拼图。原始 [Carrington 图](https://svs.gsfc.nasa.gov/vis/a030000/a030300/a030362/euvi_aia304_2012_carrington_print.jpg) 保存为 `euv.jpg`，SHA-256 为 `28744203497af76704cb5a5c29aabe029837b5d95b58e6c68b32cc57ab4676f0`。太阳参数见 [NASA Sun Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html)。
+
+`tools/render_photospheres.py` 和 `tools/render_maps.py` 生成四种恒星光球和 16 颗系外行星的艺术材质。其余脚本提供细胞、缩略图与星空素材。旧版地球插图轮廓取自 [Natural Earth，经 QGIS 简化](https://github.com/qgis/QGIS/blob/master/resources/data/README_world_map.md)。托管站按需读取 `materials/`。离线包将相同的 29 份图像编入 `offline.js`，用 `window.ATLAS_MAPS` 在本地加载。重新生成材质后，可移除 HTML 对 `offline.js` 的引用并通过本地静态服务器查看。
 
 半人马座 α A、B 共用一幅双星图。双星绕质心的椭圆以质量分数 0.54266 分配相对轨道，周期 79.762 年，偏心率 0.51947，相对半长轴取 17.4930″ / 0.75081″ ≈ 23.30 AU。演示以开普勒方程推进，初始平近点角取 2.6 rad，视角可调。此处采用同一轨道解的视差，近邻星空沿用目录距离。点双星可切换分量与资料。[Akeson 等（2021）表 8](https://iopscience.iop.org/article/10.3847/1538-3881/abfaff/pdf#page=9)
 

@@ -6,7 +6,9 @@ Everything about the exoplanet appearances is illustrative. Earth uses
 the outline of the countries layer from the QGIS sample world_map.gpkg,
 with synthetic terrain, colours and cloud cover. No imagery is used.
 
-Run python render_maps.py [name ...]. Pass --world-map PATH for a QGIS
+Run python render_maps.py [name ...] to rebuild the exoplanet maps only.
+Historic Solar System presets are retained to preserve the random seeds.
+Use render_vtad.mjs for Solar System maps. Pass --world-map PATH for a QGIS
 GeoPackage in a non-default installation. Requires Python, NumPy, SciPy
 and Pillow with WebP support. Rendered with NumPy 2.3.5, SciPy 1.17.0,
 Pillow 13.0.0. Seed, resolution and design choices are fixed below.
@@ -285,8 +287,9 @@ if __name__=='__main__':
     parser.add_argument('--world-map',type=Path,default=WORLD_MAP)
     parser.add_argument('names',nargs='*')
     args=parser.parse_args()
-    for target in args.names or PRESETS:
-        if target not in PRESETS:
+    exoplanets = [name for name in PRESETS if '-' in name]
+    for target in args.names or exoplanets:
+        if target not in exoplanets:
             parser.error(f'unknown object {target}')
         albedo=Material(target).render(args.world_map)
         Image.fromarray(albedo).save(DEST/(target+'.webp'),quality=94,method=5)
