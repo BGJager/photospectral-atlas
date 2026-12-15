@@ -1,6 +1,6 @@
 // The camera orbits the origin. World x,z lie in the reference plane, y points north.
 'use strict';
-window.createScene = function createScene({state, hosts, selectBody, getIndex}) {
+window.createScene = function createScene({state, hosts, selectBody}) {
   const byId = id => document.getElementById(id);
   const canvas = byId('scene');
   const context = canvas.getContext('2d');
@@ -99,7 +99,7 @@ window.createScene = function createScene({state, hosts, selectBody, getIndex}) 
     if (state.map) {
       unit = Math.min(available*.42,(height-57)*.43)*camera.zoom;
       originY = height*(compact ? .43 : .50);
-    } else if (state.host==='proxima') {
+    } else if (state.host==='proxima' || state.host==='epsilon') {
       unit *= .68;
     }
     const planets = hosts[state.host].planets;
@@ -175,7 +175,7 @@ window.createScene = function createScene({state, hosts, selectBody, getIndex}) 
   function drawBand(host) {
     if (!state.band || !host.anchor) return;
     const {radial,linear,slope} = orbitScale;
-    const peak = radial(host.anchor*Math.sqrt(getIndex()/state.target));
+    const peak = radial(host.anchor/Math.sqrt(state.target));
     const textureSize = Math.min(1700,Math.max(720,Math.round(2*extent*unit*ratio)));
     const nextKey = [state.host,peak,linear,camera.tilt,textureSize].join(':');
     if (bandKey!==nextKey) {

@@ -7,9 +7,9 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     trappist1:{ ...stars.trappist1, anchor:.02925, reference:'TRAPPIST-1 e', category:'超冷矮星' },
     alphaA:{name:'半人马座 α A',short:'α Cen A',type:'G2',art:'alphaA',temp:5804,category:'黄矮星',binary:true},
     alphaB:{name:'半人马座 α B',short:'α Cen B',type:'K1',art:'alphaB',temp:5207,category:'橙矮星',binary:true},
-    barnard:{name:'巴纳德星',type:'M3.5',art:'barnard',temp:3195,category:'红矮星'},
-    gj411:{name:'GJ 411',type:'M1.5e',art:'gj411',temp:3547,category:'红矮星'},
-    epsilon:{name:'波江座 ε',type:'K2',art:'k',temp:5062,category:'橙矮星'}
+    barnard:{anchor:.0274,reference:'巴纳德星 c',name:'巴纳德星',type:'M3.5',art:'barnard',temp:3195,category:'红矮星'},
+    gj411:{anchor:Math.sqrt(.07879*2.94),reference:'GJ 411 两颗行星轨道半长轴的几何平均值',name:'GJ 411',type:'M1.5e',art:'gj411',temp:3547,category:'红矮星'},
+    epsilon:{anchor:3.53,reference:'波江座 ε b',name:'波江座 ε',type:'K2',art:'k',temp:5062,category:'橙矮星'}
   };
   // Fixed display radii and artist's palettes keep each object selectable.
   const scales = {sun:[.71,.9,1.02,.77,1.64,1.39,1.21,1.17],trappist1:[.97,1,.79,1,.98,1.18,.91]};
@@ -20,20 +20,19 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       art:key==='sun' ? planet.id : key+'-'+planet.id,size:scales[key]?.[index] || 1.13
     }));
   }
+  // Illustrative, user-editable targets. The presets are arbitrary scenarios.
   const organisms = {
-    pcc6803:{code:'PCC 6803',name:'Synechocystis sp.',states:{sol:'模拟太阳光'},initial:'sol'},
-    pcc6912:{code:'PCC 6912',name:'Chlorogloeopsis fritschii',states:{sol:'模拟太阳光',fr:'远红光'},initial:'fr'},
-    mbic11017:{code:'MBIC 11017',name:'Acaryochloris marina',states:{wl:'白光',frl:'远红光'},initial:'frl'}
+    pcc6803:{code:'PCC 6803',name:'Synechocystis sp.',target:1},
+    pcc6912:{code:'PCC 6912',name:'Chlorogloeopsis fritschii',target:1.4},
+    mbic11017:{code:'MBIC 11017',name:'Acaryochloris marina',target:.75}
   };
   const state = {
     host:'trappist1', map:false, hidden:false, picked:null, hover:null, linear:false,
-    playing:false, days:0, rate:.2, following:false, band:true, organism:'pcc6912', condition:'fr', target:1
+    playing:false, days:0, rate:.2, following:false, band:true, organism:'pcc6912', target:organisms.pcc6912.target
   };
   const currentHost = ()=>hosts[state.host];
   const organism = ()=>organisms[state.organism];
-  const profile = ()=>window.PROFILES[state.organism+'_'+state.condition];
-  const getIndex = ()=>profile().overlap[state.host];
-  const scene = window.createScene({state,hosts,selectBody,getIndex});
+  const scene=window.createScene({state,hosts,selectBody});
   const icon = id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
   const distance = host=>host.pc===0 ? '距离原点 0 pc' : (host.pc*3.26156).toFixed(2)+' 光年';
   const planetLabel = p=>p.name+' · '+p.a+' AU';
@@ -236,26 +235,16 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     $('quickHost').append(button);
   }
   $('systems').onclick=()=>{
-    modal('选择恒星系','<div id="hostMenu" class="hostMenu"></div><p>太阳、比邻星和 TRAPPIST-1 可切换光合生物。其余恒星显示目录和行星信息。</p>');
+    modal('选择恒星系','<div id="hostMenu" class="hostMenu"></div><p>有已确认行星的系统可切换光合生物。半人马座 α A 与 B 共享双星轨道视图。</p>');
     buildHostMenu($('hostMenu'));
   };
   function syncBiology() {
-    $('shapeIndex').textContent=getIndex()?.toFixed(3) || '';
-    for (const b of $('life').children) b.setAttribute('aria-pressed',b.dataset.org===state.organism);
-    const options=$('condition');
-    options.replaceChildren();
-    for (const [id,label] of Object.entries(organism().states)) {
-      const button=document.createElement('button');
-      button.textContent=label;
-      button.setAttribute('aria-pressed',id===state.condition);
-      button.disabled=Object.keys(organism().states).length===1;
-      button.onclick=()=>{
-        state.condition=id;
-        syncBiology();
-        $('condition').querySelector('[aria-pressed=true]').focus({preventScroll:true});
-      };
-      options.append(button);
+    for (const button of $('life').children) {
+      button.setAttribute('aria-pressed',button.dataset.org===state.organism);
     }
+    state.target=organism().target;
+    $('relativeLight').value=state.target;
+    $('relativeReadout').textContent=state.target.toFixed(2)+'×';
     $('bandToggle').setAttribute('aria-checked',state.band);
     $('bioPanel').classList.toggle('muted',!state.band);
     $('offText').hidden=state.band;
@@ -267,66 +256,25 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     button.innerHTML='<img alt="" src="art/'+id+'.webp"><span><strong>'+bio.code+'</strong><em>'+bio.name+'</em></span><i></i>';
     button.onclick=()=>{
       state.organism=id;
-      state.condition=bio.initial;
       syncBiology();
     };
     $('life').append(button);
   }
   $('bandToggle').onclick=()=>{state.band=!state.band;syncBiology();};
 
-  function compareShapes() {
-    const canvas=$('signals');
-    const ctx=canvas.getContext('2d');
-    const w=canvas.clientWidth;
-    canvas.width=w*2;
-    canvas.height=320;
-    ctx.scale(2,2);
-    ctx.font='12px monospace';
-    ctx.lineWidth=1;
-    ctx.fillStyle='#adb7c2';
-    ctx.textAlign='center';
-    for (const tick of [400,500,600,700,750]) {
-      const x=17+(tick-400)/350*(w-34);
-      ctx.fillText(tick,x,151);
-      ctx.strokeStyle='#ffffff24';
-      ctx.beginPath();
-      ctx.moveTo(x,9);
-      ctx.lineTo(x,132);
-      ctx.stroke();
-    }
-    for(const [values,color] of [[currentHost().photons,'#ffbb6a'],[profile().absorption,'#76efc0']]) {
-      const peak=Math.max(...values);
-      ctx.strokeStyle=color;
-      ctx.lineWidth=1.6;
-      ctx.beginPath();
-      values.forEach((v,i)=>ctx.lineTo(17+(i+.5)/350*(w-34),130-116*v/peak));
-      ctx.stroke();
-    }
-  }
+  $('relativeLight').oninput=event=>{
+    organism().target=Number(event.target.value);
+    syncBiology();
+  };
   function explain() {
     const host=currentHost();
-    const bio=organism();
     modal('光合宜居带 · 概念示意',
-      '<p>如果某一类光合生物需要适量的光，离恒星太近时光照可能过强，太远时又可能不足。图中绿色表示接近你设定的光量，黄色表示偏离，红色表示偏离更大。虚线标出示意中心。</p>'+
-      '<h3>'+host.name+' × '+bio.code+' · '+bio.states[state.condition]+'</h3>'+
-      '<div class="traceKey"><span>恒星光子谱</span><span>整细胞吸收谱</span></div><canvas id="signals" aria-label="恒星和整细胞光谱形状对照"></canvas>'+
-      '<p class="caption">横轴为波长（nm）。两条曲线各自按峰值缩放，仅用于对照谱形。</p>'+
-      '<p>等总光子条件下，历史相对光谱相容度 C = <strong>'+getIndex().toFixed(3)+'</strong>。以太阳 × PCC 6803 模拟太阳光状态为 1。切换生物或光谱状态会改变 C。太阳下各组 C 接近，光带移动很小。</p>'+
-      '<div class="targetBox"><label for="targetSetting">假设适宜光量 <output id="targetText">'+state.target.toFixed(2)+'×</output></label>'+
-      '<input type="range" min="0.5" max="2" step="0.05" id="targetSetting" value="'+state.target+'">'+
-      '<div class="row"><button id="targetReset">恢复 1×</button><button id="viewRing">返回星图</button></div></div>'+
-      '<details><summary>光带如何绘制</summary><p>把参考轨道的未加权光量约定为 1。当前参考轨道为'+host.reference+'，取半长轴为 r₀。展示量 Q = C × (r₀/r)²。绿色中心满足 Q = T，T 为上方的假设适宜光量。Q 与 T 相差约 2 倍时为黄色，约 4 倍时为红色，远端逐渐淡出。色阶与参考轨道均为教学设定。</p>'+
-      '<p>三个系统各自选取地球、比邻星 b 和 TRAPPIST-1 e 为参考，便于在各自轨道尺度上看清光带。更换恒星会改变参考，不能用光带宽度比较绝对辐照。Q 仅供演示，未标定为吸收光子通量。</p></details>'+
-      '<details open><summary>可以从颜色判断什么？</summary><p>沿同一恒星的轨道向外，几何稀释降低光量，归一化谱形相容度 C 保持恒定。光谱状态由你选择。图中没有实测的光补偿、饱和或抑制阈值，也没有纳入大气、液态水和气候。颜色仅用于比较假设情景，无法判定行星宜居性或生物生长。</p></details>');
-    compareShapes();
-    const target=$('targetSetting');
-    target.oninput=()=>{
-      state.target=Number(target.value);
-      $('targetText').textContent=state.target.toFixed(2)+'×';
-      scene.schedule();
-    };
-    $('targetReset').onclick=()=>{target.value=1;target.oninput();};
-    $('viewRing').onclick=()=>$('details').close();
+      '<p>如果某一类光合生物需要适量的光，离恒星太近时光照可能过强，太远时又可能不足。绿色代表接近设定值，黄色表示偏离，红色表示偏离更大。虚线标出目标值所在的位置。</p>'+
+      '<h3>'+host.name+' × '+organism().code+'</h3>'+
+      '<p>将'+host.reference+(state.host==='gj411'?'':'的半长轴')+'设为参考半径 r₀，把这条轨道上的相对光量约定为 1。当前假设适宜光量 T 为 '+state.target.toFixed(2)+' 倍。试着调高 T，绿色虚线就会向恒星靠近。</p>'+
+      '<p>每种蓝细菌可以各自保存一个光量假设，刷新页面后恢复预设。三个初始值仅为演示选择，不能据此判断菌株的需光量或耐光性。三种生物的实验文献列在数据来源中。</p>'+
+      '<h3>光带如何绘制</h3><p>示意光量 Q = (r₀/r)²。绿色中心满足 Q = T，Q 与 T 相差约 2 倍时为黄色，约 4 倍时为红色，远端逐渐淡出。色阶和参考轨道均为教学设定。</p>'+
+      '<p>各系统单独选取参考轨道，光带宽度无法直接比较绝对辐照。此图只演示距离与光量的关系，未引入生物吸收谱、光补偿点、饱和与抑制阈值、大气、液态水或气候，无法判定行星宜居性或生物生长。</p>');
   }
   $('learn').onclick=explain;
   $('understand').onclick=explain;
@@ -348,10 +296,10 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     const rows=Object.values(hosts).map(host=>'<details><summary>'+host.name+' · '+host.planets.length+' 颗</summary>'+provenance(host)+'</details>');
     modal('星图数据来源','<h3>恒星和行星</h3><p>2026-12-15 核对 NASA 系外行星档案和 JPL 行星参数。仅绘制已确认行星，保留各恒星分量的归属。轨道表显示文献中心值，误差与备选解见原始资料。</p>'+rows.join('')+
       '<p>太阳邻域采用 '+link(censusUrl,'Reylé 等（2021）表 A.1')+' 的天球坐标和视差。TRAPPIST-1 位于 10 pc 外，采用 NASA 档案坐标及 '+link('https://academic.oup.com/view-large/403121406','距离表')+' 的 12.43 pc。</p>'+
-      '<h3>相对光谱和吸收谱</h3><p>星图使用历史 PHOENIX / BT-Settl v0.3 分箱数据。太阳、比邻星、TRAPPIST-1 对应 5800、2900、2600 K。恒星光谱页的数据来源提供模型列名和文件摘要。</p>'+
-      '<p>相容度沿用既有 400–750 nm 等光子计算结果。每条归一化光子谱与单位面积整细胞吸收谱的重叠值，除以太阳与 PCC 6803 模拟太阳光状态的重叠值。此相对量没有绝对吸收截面信息。</p>'+
-      '<p>PCC 6803 和 PCC 6912 使用论文图 6 数字化曲线。'+link('https://doi.org/10.3389/fpls.2023.1070359','Battistuzzi 等（2023）')+'</p>'+
-      '<p>MBIC 11017 使用图 1a 原始数值。'+link('https://doi.org/10.1111/nph.70188','Oliver 等（2025）')+' · '+link('https://doi.org/10.5281/zenodo.15308510','Zenodo 数据')+'</p>'+
+      '<h3>相对光谱与光合生物</h3><p>恒星光谱页使用历史 PHOENIX / BT-Settl v0.3 分箱数据。太阳、比邻星、TRAPPIST-1 对应 5800、2900、2600 K。恒星光谱页的数据来源提供模型列名和文件摘要。</p>'+
+      '<p>光带使用可调的假设光量。菌株标签对应公开研究中的光合生物，预设值仅供交互演示。下列文献用于了解不同光照下的光合生物。</p>'+
+      '<p>PCC 6803 与 PCC 6912 · '+link('https://doi.org/10.3389/fpls.2023.1070359','Battistuzzi 等（2023）')+'</p>'+
+      '<p>MBIC 11017 · '+link('https://doi.org/10.1111/nph.70188','Oliver 等（2025）')+' · '+link('https://doi.org/10.5281/zenodo.15308510','Zenodo 数据')+'</p>'+
       '<h3>示意与尺度</h3>'+simNote+mapNote+
       '<p>光带是可调的光量偏好示意。星体、细胞图标和背景均为程序生成的插图。系外行星的表面颜色、云纹和地貌为想象绘制。行星气候和生物适生结论需要额外的物理与生理约束。</p>');
   }
@@ -365,7 +313,6 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     $('stripInfo').querySelector('span').textContent=host.binary?'双星轨道示意':'圆轨道示意';
     $('infoCard').hidden=inMap||Boolean(host.anchor);
     $('bioPanel').hidden=inMap||!host.anchor;
-    $('shapeIndex').textContent=getIndex()?.toFixed(3) || '';
     $('systemName').textContent=inMap?'太阳邻域':host.name;
     $('backMap').querySelector('span').textContent=inMap?'返回 '+host.name:'近邻星空';
     $('factsLine').textContent=inMap?'8 个恒星分量  ·  含 10 pc 外参照':
@@ -384,7 +331,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     else if (!host.anchor) {
       const binaryText=host.binary?'<p>双星绕质心运动 · '+pair.periodYears+' 年</p>':'';
       $('infoCard').innerHTML='<h2>'+host.category+' · '+host.temp+' K</h2>'+binaryText+'<p>'+host.note+'</p>'+
-        '<p>此分量暂缺用于绘制光带的配套光谱。</p><div class="row bodyActions"><button id="otherPortrait">恒星特写 '+icon('expand')+'</button><button id="moreOrbits">轨道来源 '+icon('book')+'</button></div>';
+        '<p>双星光场涉及两个光源，此处展示两颗恒星的运动。</p><div class="row bodyActions"><button id="otherPortrait">恒星特写 '+icon('expand')+'</button><button id="moreOrbits">轨道来源 '+icon('book')+'</button></div>';
       $('otherPortrait').onclick=()=>showPortrait(null);
       $('moreOrbits').onclick=mapHelp;
     }

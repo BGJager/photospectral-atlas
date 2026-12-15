@@ -95,7 +95,7 @@ nav { gap: clamp(19px, 3vw, 54px); }
   padding:21px;
 }
 .row,.panelTitle h2,.rampLabels,.statePicker,#life button,.hostMenu button,#mapList button,
-#planetInfo dl>div,.planetHeading,#simulation,#clock,#planetStrip,.traceKey {
+#planetInfo dl>div,.planetHeading,#simulation,#clock,#planetStrip {
   display:flex; align-items:center;
 }
 .panelTitle { justify-content:start; gap:6px; }
@@ -114,7 +114,7 @@ nav { gap: clamp(19px, 3vw, 54px); }
 #bioPanel.muted .bandBody { display:none; }
 #offText,#infoCard p { color:var(--muted); margin-top:14px; font-size:14px; }
 .bioHint { font-size:13px; color:#abb7c8; margin:4px 0 14px; }
-#shapeIndex { color:var(--sea); font:13px var(--mono); }
+#relativeReadout { color:var(--sea); font:13px var(--mono); }
 #life { display:grid; gap:5px; }
 #life button {
   width:100%; padding:7px 10px 7px 7px; gap:11px; font-size:14px;
@@ -128,9 +128,8 @@ nav { gap: clamp(19px, 3vw, 54px); }
 #life button[aria-pressed=true] { background:#6ae2bc13; border-color:#77d9b687; color:#9cf2d3; }
 #life button[aria-pressed=true] i { background:radial-gradient(circle,var(--sea) 40%,transparent 45%); border-color:var(--sea); }
 .statePicker { margin:15px 0 19px; color:#b8c3d3; font-size:13px; justify-content:space-between; }
-.statePicker .switch { border:1px solid var(--hairline); }
-.statePicker .switch button { font-size:12px; padding:4px 10px; }
-.statePicker button[aria-pressed=true] { background:#253a3e; color:#98efd0; }
+#bioPanel .statePicker { margin:8px 0 3px; }
+#relativeLight { width:100%; height:16px; margin:0 0 10px; accent-color:var(--sea); cursor:ew-resize; }
 .ramp {
   height:6px; border-radius:7px;
   background:linear-gradient(90deg,#f16a54,#e6c856 24%,#72e9a4 45%,#67edbb 53%,#e5d45f 76%,#f06959);
@@ -177,6 +176,7 @@ nav { gap: clamp(19px, 3vw, 54px); }
 .portrait { text-align:center; }
 #portraitArt { display:block; width:min(96%,47vh); aspect-ratio:1; margin:auto; }
 img#portraitArt { filter:drop-shadow(0 0 42px #ff682b80); }
+.portrait .caption { color:#a9b5ca; font-size:13px; }
 .portrait label { display:block; color:#e2e7ef; }
 .portrait input { width:min(86%,335px); accent-color:var(--accent); margin:9px 0 13px; }
 .portrait output { color:var(--accent); font:15px var(--mono); }
@@ -221,15 +221,6 @@ img#portraitArt { filter:drop-shadow(0 0 42px #ff682b80); }
 #stripInfo { color:#a4b1c5; font-size:13px; gap:8px; }
 #stripInfo svg { width:16px!important; }
 #stripInfo:hover,#rate:hover,#rewind:hover { color:var(--accent); }
-.traceKey { gap:20px; font-size:13px; }
-.traceKey span::before { content:""; display:inline-block; width:16px; height:2px; margin-right:6px; vertical-align:middle; background:#ffbb6a; }
-.traceKey span+span::before { background:#76efc0; }
-#signals { width:100%; height:160px; display:block; }
-.caption { color:#9daabb; font-size:13px; }
-.targetBox { border:1px solid var(--hairline); padding:14px; border-radius:13px; margin-top:16px; }
-.targetBox label,.targetBox .row { display:flex; justify-content:space-between; }
-.targetBox input { width:100%; accent-color:var(--sea); margin:16px 0; }
-.targetBox output,.targetBox button { color:var(--sea); }
 .rateGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
 .rateGrid button { background:#ffffff0a; padding:8px; border-radius:8px; }
 .rateGrid button[aria-pressed=true] { color:var(--accent); }
