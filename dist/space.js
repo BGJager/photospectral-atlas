@@ -57,7 +57,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   const profileId = ()=>state.organism+'_'+organism().condition;
   const getIndex = ()=>profiles[profileId()].overlap[state.host];
   let sharedTarget=1;
-  const scene=window.createScene({state,hosts,systems,activateBody,getIndex,navigate});
+  const scene=window.createScene({state,hosts,systems,activateBody,getIndex,navigate,enter});
   const icon = id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
   const distance = host=>host.pc===0 ? '距离原点 0 pc' : (host.pc*3.26156).toFixed(2)+' 光年';
   const distanceLabel=p=>p.moon ? p.a.toLocaleString('zh-CN')+' km' : p.a+' AU';
@@ -715,7 +715,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   const mapNote='<p>太阳为原点。赤经、赤纬与距离确定三维位置。环线、星下垂线与刻度是赤道参考面上的距离示意，金圈标记 10 pc。亮点大小和辉光便于定位，背景星尘仅作示意。近邻目录沿用各条目的参考历元，未自行外推到今天。半人马座 α A/B 在此比例下几乎重合，可用列表分别进入。</p>';
   const solarNotes='<h3>黄道参考面与卫星</h3><p>太阳系以 J2000 平黄道面为水平面，画面角度表示镜头相对参考面的仰角。点击「黄道侧视」沿黄道面观察。侧视时平面光带的投影接近零。月球轨道倾角相对黄道面，其他卫星相对主天体赤道面。卫星的相位、升交点和近心点方向用于演示，海卫一按大于 90° 的倾角逆行。局部轨道总览采用示意平行光，特写使用日心方向。冥卫一按冥王星中心距绘制。</p>'+
     '<p>特写与全景共用模拟时钟。滚轮沿当前方向拉近。双击天体或点「特写」时，默认视角下的部分目标会自动同框。拖动可绕目标环视，选择「同框」会转向另一颗天体。主天体的赤道方向参考 '+link('https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc','NAIF PCK00011')+' 在 J2000 的自转极。月面朝向、自转相位、表面光照和背景星空为示意。</p>'+
-    '<p>在太阳系总览中，舒展比例与线性距离都单独缩放卫星相对主天体的间距，便于辨认。只有真实比例让日心距离、卫星间距和天体半径共用一把标尺。</p>'+
+    '<p>在太阳系总览中，舒展比例和线性距离会根据邻近轨道的间隙收紧卫星轨道，必要时一起缩小主天体和卫星。视线重叠时，卫星轨道线在日心轨道线旁留出空隙。选择「卫星系」可看完整轨道。选择「真实比例」可用同一长度标尺比较日心距离、主卫间距和半径。</p>'+
     '<p>卫星轨道见 NASA 行星资料表 · '+Object.values(systems).map(({parent})=>link(solar.moonReferences[parent.id],parent.name)).join(' · ')+
     '。半径见 '+link(solar.satelliteRadii,'JPL 卫星物理参数')+'。半径和距离换算采用 '+link('https://ssd.jpl.nasa.gov/astro_par.html','1 AU = 149,597,870.7 km')+'。</p>'+
     '<h3>主带与海王星外天体</h3><p>主带粒子取 2.1–3.3 AU，'+link('https://science.nasa.gov/solar-system/kuiper-belt/facts/','柯伊伯带主体')+'取 30–50 AU。两条带的点数、厚度和分布为视觉示意。虚线表示有独立轨道资料的小天体。阋神星属于离散盘。</p>'+
@@ -723,21 +723,24 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     solar.minors.map(p=>'<p>'+p.name+' · '+link(p.refs[0],'轨道')+' · '+link(p.refs[1],'半径')+'</p>').join('');
   const simNote='<p>太阳系采用 JPL 表 1 的 J2000 轨道根数，按恒星公转周期推进固定的开普勒椭圆，起点在 J2000.0 之后 2,000 天。地球位置用地月质心。省略长期变化与摄动，画面仅供演示。系外行星采用共面圆轨道及示意初相位。</p>'+
     '<p>单击轨道天体或底栏缩略图即可锁定，双击进入特写。再次单击已锁定的目标可解除锁定。拖动旋转，松开后短暂滑行，按下可停止。滚轮向上逐步放大轨道，至近端进入锁定天体的特写。反向滚动可中途折返，继续向下可进入近邻星空。在近邻星空向上滚动可回到当前恒星系。</p>';
+  const directionNote='<h3>邻星方向</h3><p>将恒星系缩到约 0.5×，点星名可进入相应系统。蓝白星点按目录方向定位，单箭头指向可用画面外的恒星，双箭头表示镜头后方。距离从当前恒星算起，单位为秒差距（pc）。半人马座 α A/B 共用 A 的方向标记，进入后可切换分量。</p>'+
+    '<p>方向按各星目录历元的坐标估算，未校正自行。太阳系采用 J2000 平黄道坐标。其他恒星系沿用同一背景坐标，轨道面的朝向为展示假设。银河和未标名的星点仅作背景。</p>';
   function mapHelp() {
     modal(state.map?'三维近邻星空':'轨道与比例',
       (state.map?mapNote:(currentHost().binary?'':simNote)+provenance(currentHost()))+
       '<h3>距离比例</h3><p>邻域的压缩距离按 asinh(d / 0.5 pc) 显示。舒展视图按星心距离的幂次压缩，线性距离和真实比例保留行星绕恒星的轨道几何。透视会影响屏幕上的间距。各系统单独取景。</p>'+sizeSources+
+      (!state.map && !state.parent && !state.aligned?directionNote:'')+
       (!state.map && state.host==='sun'?solarNotes:''));
   }
   $('mapHelp').onclick=mapHelp;
   $('stripInfo').onclick=mapHelp;
   function sources() {
     const rows=Object.values(hosts).map(host=>'<details><summary>'+host.name+' · '+host.planets.length+' 颗</summary>'+provenance(host)+'</details>');
-    modal('星图数据来源 · v0.7.1 预览','<h3>恒星和行星</h3><p>2026-12-15 核对 NASA 系外行星档案和 JPL 行星参数。行星计数仅含已确认行星，矮行星、小行星和卫星另列。轨道表显示文献中心值，误差与备选解见原始资料。</p>'+rows.join('')+
+    modal('星图数据来源 · v0.7.2 预览','<h3>恒星和行星</h3><p>2026-12-15 核对 NASA 系外行星档案和 JPL 行星参数。行星计数仅含已确认行星，矮行星、小行星和卫星另列。轨道表显示文献中心值，误差与备选解见原始资料。</p>'+rows.join('')+
       '<p>太阳邻域采用 '+link(censusUrl,'Reylé 等（2021）表 A.1')+' 的天球坐标和视差。TRAPPIST-1 位于 10 pc 外，采用 NASA 档案坐标及 '+link('https://academic.oup.com/view-large/403121406','距离表')+' 的 12.43 pc。</p>'+
       '<h3>光子谱与整细胞吸收谱</h3>'+spectrumSources()+
       '<p>太阳、比邻星、TRAPPIST-1 的示意光带使用 5 条吸收谱对应的 15 个历史相容度。巴纳德星、GJ 411 和波江座 ε 仅演示随距离变化的光量。</p>'+
-      '<h3>示意与尺度</h3>'+simNote+mapNote+sizeSources+solarNotes+
+      '<h3>示意与尺度</h3>'+simNote+mapNote+directionNote+sizeSources+solarNotes+
       '<h3>图像与模型</h3><p>太阳系行星球面采用 NASA Visualization Technology Applications and Development（VTAD）模型，火星署名 NASA/JPL-Caltech。几何贴图投影到经纬网格后由本图重建光照，自转方向与展示姿态仅供示意。土星环为程序绘制。</p>'+
       '<p>'+hosts.sun.planets.map(body=>link(window.atlasAssets[body.id].page,body.name)).join(' · ')+'</p>'+
       '<h3>太阳色球 · Hα 656.28 nm</h3>'+sunSources+

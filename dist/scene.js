@@ -1,6 +1,6 @@
 // The camera orbits the origin. World x,z lie in the reference plane, y points north.
 'use strict';
-window.createScene = function createScene({state, hosts, systems, activateBody, getIndex, navigate}) {
+window.createScene = function createScene({state, hosts, systems, activateBody, getIndex, navigate, enter}) {
   const space=window.orbitWorld;
   const byId = id => document.getElementById(id);
   const canvas = byId('scene');
@@ -36,6 +36,8 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
   let hostAnchor;
   const viewpoints=new Map();
   const viewport=byId('viewport');
+  const guides=window.atlasDirections.create(viewport,hosts,enter);
+  const systemView=()=>!state.map && !state.aligned && !state.parent;
   const markerNodes = new Map();
   const paintGlobe=window.spheres.painter(schedule);
   const sky = byId('spaceSky');
@@ -164,7 +166,7 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
     if (factor===1) return;
     inertia.stop();
     const minimum=state.map ? .5 : .38;
-    const scale=window.solarAtlas.scaleFor(state,hosts[state.host]);
+    const scale=space.scaleFor(state,hosts[state.host],systems);
     if (directFlight) {
       // The first wheel event takes over a button-initiated flight in place.
       focusTarget=focusTime;
@@ -185,6 +187,8 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
       detailTarget=clamp(Math.exp(travel-travelSpan),1,1.33);
     } else {
       zoomTarget=clamp(maximum*Math.exp(travel),minimum,maximum);
+      // Give even a coarse wheel a stop with the sky directions fully visible.
+      if (systemView() && base>.5 && zoomTarget<.5) zoomTarget=.5;
       focusTarget=0;
       detailTarget=1;
       if (state.map && factor>1 && travel>=0) destination='system';
@@ -286,7 +290,7 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
     focusTarget=open?1:0;
     if (open) {
       if (switching || !focusTime) {
-        const scale=window.solarAtlas.scaleFor(state,hosts[state.host]);
+        const scale=space.scaleFor(state,hosts[state.host],systems);
         zoomTarget=camera.zoom;
         prepareFocus(scale,camera.zoom,camera.zoom<=1.01,switching);
       }
@@ -461,7 +465,7 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
     const planets=state.bodies;
     const host=hosts[state.host];
     const hostRadius=host.radius;
-    orbitScale=window.solarAtlas.scaleFor(state,host);
+    orbitScale=space.scaleFor(state,host,systems);
     if (!state.map) world=space.snapshot(state,hosts,systems,orbitScale);
     starRadius=unit*orbitScale.central;
     const pull=lockStrength();
@@ -596,11 +600,11 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
     context.restore();
     const anchor=world.target.point;
     const start=Math.atan2(anchor[2],anchor[0]);
-    traceOrbit(frame,t=>[peak*Math.cos(t+start),0,peak*Math.sin(t+start)],true);
+    const centerline=traceOrbit(frame,t=>[peak*Math.cos(t+start),0,peak*Math.sin(t+start)],true);
     context.setLineDash([3,5]);
     context.lineWidth=1.2;
     context.strokeStyle='#acffda9e';
-    context.stroke();
+    context.stroke(centerline);
     context.setLineDash([]);
   }
 
@@ -765,7 +769,12 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
       p.occluded=p.depth>camera.distance && Math.hypot(p.x-originX,p.y-originY)+p.r<starRadius;
       if (p.satellite) {
         const host=points.find(q=>q.entry===p.entry.parent);
-        if (host && p.depth>host.depth && Math.hypot(p.x-host.x,p.y-host.y)+p.r<host.r) p.occluded=true;
+        if (host) {
+          const distance=Math.hypot(p.x-host.x,p.y-host.y);
+          if (p.depth>host.depth && distance+p.r<host.r) p.occluded=true;
+          // An unresolved moon's 16 px hit target must not steal a click on its planet.
+          if (!active && distance<Math.max(9,host.r) && p.r<1.5) p.occluded=true;
+        }
         if (!active && (camera.zoom<1.4 || p.orbitPixels<85)) p.quiet=true;
       }
       if (p.quiet || p.occluded) continue;
@@ -791,7 +800,7 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
     const count=detail?210:80;
     const margin=8;
     let previous=null;
-    context.beginPath();
+    const path=new Path2D();
     for (let i=-count;i<=count;i++) {
       const u=i/count;
       const delta=Math.PI*(detail ? u*Math.abs(u)*(2-Math.abs(u)) : u);
@@ -811,16 +820,34 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
           last=Math.min(last,Math.max(lo,hi));
         }
         if (first<=last) {
-          if (first>0) context.moveTo(previous.x+first*dx,previous.y+first*dy);
-          context.lineTo(previous.x+last*dx,previous.y+last*dy);
+          if (first>0) path.moveTo(previous.x+first*dx,previous.y+first*dy);
+          path.lineTo(previous.x+last*dx,previous.y+last*dy);
         }
-      } else if (p) context.moveTo(p.x,p.y);
+      } else if (p) path.moveTo(p.x,p.y);
       previous=p;
     }
+    return path;
   }
 
+  // At low elevation even well-separated orbits can coincide in projection.
+  // Cut a narrow gap in the satellite ink only, without moving any body.
+  const moonLayer=document.createElement('canvas');
+  function moonContext() {
+    if (moonLayer.width!==canvas.width || moonLayer.height!==canvas.height) {
+      moonLayer.width=canvas.width;
+      moonLayer.height=canvas.height;
+    }
+    const ink=moonLayer.getContext('2d');
+    ink.setTransform(ratio,0,0,ratio,0,0);
+    ink.clearRect(0,0,width,height);
+    ink.globalCompositeOperation='source-over';
+    return ink;
+  }
   function drawTracks(frame) {
     const host=hosts[state.host];
+    const separate=state.host==='sun' && !state.parent && !state.physical;
+    const primaryTracks=separate ? new Path2D() : null;
+    let satelliteInk;
     context.save();
     context.globalAlpha*=1-focusMix;
     drawBand(host,frame);
@@ -847,7 +874,8 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
         context.lineWidth=active?1.5:1;
       } else if (body.moon && !state.parent && !active) {
         const size=frame.point(entry.parent.point)?.scale || 0;
-        const strength=smooth(clamp((entry.orbitRadius*size-10)/46,0,1));
+        const pixels=entry.orbitRadius*size;
+        const strength=smooth(clamp(separate ? (pixels-7)/24 : (pixels-10)/46,0,1));
         context.globalAlpha*=strength*(related ? .66 : .30);
         context.strokeStyle='#b9d7ef';
         context.lineWidth=.7;
@@ -856,10 +884,29 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
         context.setLineDash([3,4]);
       }
       if (context.globalAlpha>.003) {
-        traceOrbit(frame,entry.at,active || camera.zoom>5);
-        context.stroke();
+        const path=traceOrbit(frame,entry.at,active || camera.zoom>5);
+        if (separate && body.moon) {
+          satelliteInk ??= moonContext();
+          satelliteInk.globalAlpha=context.globalAlpha;
+          satelliteInk.lineWidth=context.lineWidth;
+          satelliteInk.strokeStyle=context.strokeStyle;
+          satelliteInk.stroke(path);
+        } else {
+          primaryTracks?.addPath(path);
+          context.stroke(path);
+        }
       }
       context.restore();
+    }
+    if (satelliteInk) {
+      satelliteInk.globalCompositeOperation='destination-out';
+      satelliteInk.globalAlpha=1;
+      satelliteInk.strokeStyle='#000';
+      satelliteInk.lineWidth=5;
+      satelliteInk.lineJoin='round';
+      satelliteInk.stroke(primaryTracks);
+      context.globalAlpha=1; // already applied to each satellite path
+      context.drawImage(moonLayer,0,0,width,height);
     }
     if (host.binary) {
       const center=frame.point([0,0,0]);
@@ -1227,6 +1274,13 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
     setupViewport();
     context.setTransform(ratio,0,0,ratio,0,0);
     context.clearRect(0,0,width,height);
+    const wide=systemView()?smooth(clamp((.83-camera.zoom)/.28,0,1))*(1-followAmount):0;
+    const guideOpacity=state.inspecting || focusMix ? 0 : wide;
+    // Widen the sky with the overview on panoramic screens. Keep the very
+    // same focal length for guide stars and the rest of the rotating dome.
+    const standard=Math.max(width,height)*.68;
+    const skyFocal=blend(standard,Math.min(standard,height*.86),wide);
+    if (!guideOpacity) guides.hide();
     if (state.map) {
       drawSky();
       drawMap();
@@ -1238,8 +1292,14 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
       // at stellar distances.
       if (focusMix) {
         drawSky(frame.view,blend(width/2,lens.cx,focusMix),blend(height/2,lens.cy,focusMix),
-          blend(Math.max(width,height)*.68,lens.focal,focusMix));
-      } else drawSky();
+          blend(skyFocal,lens.focal,focusMix));
+      } else {
+        drawSky(camera,width/2,height/2,skyFocal);
+        if (guideOpacity) guides.draw(context,{
+          host:state.host,view:camera,width,height,compact,minimal,opacity:guideOpacity,focal:skyFocal,
+          card:cardMix,center:{x:originX,y:originY},unit
+        });
+      }
       if (state.aligned && !focusMix) drawLineup();
       else drawWorld(frame);
     }
@@ -1299,7 +1359,7 @@ window.createScene = function createScene({state, hosts, systems, activateBody, 
     const saved=viewpoints.get(viewKey());
     if (saved) {
       Object.assign(camera,saved);
-      const scale=window.solarAtlas.scaleFor(state,hosts[state.host]);
+      const scale=space.scaleFor(state,hosts[state.host],systems);
       camera.zoom=zoomTarget=Math.min(saved.zoom,window.atlasMotion.zoomLimit(state,scale));
     }
     if (previousView && !saved) Object.assign(camera,previousView);

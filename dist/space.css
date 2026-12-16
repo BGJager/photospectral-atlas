@@ -31,6 +31,36 @@ nav { gap: clamp(19px, 3vw, 54px); }
 #starDetail { position:absolute; border-radius:50%; transform:translate(-50%,-50%); cursor:grab; }
 #starDetail:hover { box-shadow:0 0 40px #ffbc6429; }
 #markers { pointer-events:none; overflow:hidden; }
+#skyDirections {
+  position:absolute; inset:0; pointer-events:none; overflow:hidden;
+  color:#c5dff5; text-shadow:0 1px 4px #02060b;
+}
+#skyDirections button {
+  position:absolute; top:0; left:0; pointer-events:auto;
+  display:grid; grid-template-columns:auto auto; gap:2px 8px;
+  font:13px/1.3 Arial,"Microsoft YaHei",sans-serif; letter-spacing:.025em;
+  padding:4px 7px; white-space:nowrap; text-align:left;
+  background:radial-gradient(ellipse,#040911e8,transparent 84%);
+}
+#skyDirections span,#skyDirections small { grid-column:2; }
+#skyDirections small { color:#90afca; font:11px/1.25 var(--mono); letter-spacing:0; }
+#skyDirections i {
+  grid-row:1 / span 2; align-self:center; width:12px; height:12px;
+  display:grid; place-content:center; color:#97c9f3;
+}
+#skyDirections i::before,#skyDirections .rear i::after {
+  content:""; grid-area:1 / 1; width:6px; height:6px;
+  border:solid currentColor; border-width:1.5px 1.5px 0 0; transform:rotate(45deg);
+}
+#skyDirections .rear i::after { transform:translateX(-4px) rotate(45deg); }
+#skyDirections .rear { color:#afbccc; }
+#skyDirections button:is(:hover,:focus-visible),#skyDirections button:is(:hover,:focus-visible) i {
+  color:#ffdb9e; text-shadow:0 0 9px #ffdca277;
+}
+@media (max-width:1079px) {
+  #skyDirections button { font-size:12px; padding:6px 3px; gap:0 5px; }
+  #skyDirections small { display:none; }
+}
 .marker {
   position:absolute; pointer-events:auto; left:0; top:0;
   width:var(--diameter); height:var(--diameter);

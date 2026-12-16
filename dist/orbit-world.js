@@ -74,6 +74,112 @@ window.orbitWorld = (() => {
     return at;
   }
 
+  // A static bound on the separation of two complete tracks whose radial
+  // ranges overlap (e.g. Pluto and Neptune). For eccentric anomaly E,
+  // |dp/dE| <= a before the radial map. The map's maximum stretch for
+  // exponent <= 1 is radial(q)/q at perihelion q. Subtract BOTH arcs'
+  // possible motion from their midpoint distance, including at the last
+  // subdivision. A minimum over samples alone would overestimate the gap.
+  function inclinedGap(a,b,radial) {
+    const first=window.solarOrbit(a.body,0,radial).at;
+    const second=window.solarOrbit(b.body,0,radial).at;
+    const speed=a.near/(1-a.e)+b.near/(1-b.e);
+    let bound=Infinity;
+    function visit(u,v,half,depth) {
+      const x=first(u),y=second(v);
+      const lower=Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])-half*speed;
+      if (lower>=bound) return;
+      if (!depth) {
+        bound=lower;
+        return;
+      }
+      half*=.5;
+      visit(u-half,v-half,half,depth-1);
+      visit(u-half,v+half,half,depth-1);
+      visit(u+half,v-half,half,depth-1);
+      visit(u+half,v+half,half,depth-1);
+    }
+    visit(0,0,Math.PI,12);
+    return bound;
+  }
+
+  function fitSatellites(bodies,systems,scale) {
+    const minFraction=.16;
+    const original=(body,d)=>2*(d/body.radius)**.42;
+    const tracks=bodies.filter(body=>!body.moon).map(body=>{
+      const {e}=body.elements || window.JPL_ELEMENTS[body.id];
+      const radius=scale.bodyRadius(body),moons=systems[body.id]?.moons;
+      const track={body,e,near:scale.radial(body.a*(1-e)),far:scale.radial(body.a*(1+e)),
+        moons,radius,size:radius,fraction:1,base:0,span:0};
+      if (moons) {
+        // In parent radii, allow for the largest satellite on BOTH sides
+        // of its orbit and keep clear of Saturn's 2.3 R ring.
+        const moonSize=Math.max(...moons.map(m=>m.radius/body.radius));
+        track.floor=(body.id==='saturn'?2.55:1.4)+moonSize;
+        track.base=track.floor+moonSize;
+        track.span=Math.max(...moons.map(m=>original(body,m.a*(1+m.elements.e))))-track.floor;
+      }
+      return track;
+    });
+    // Give each pair a shared allowance. If even the minimum satellite
+    // spacing is too large, shrink both systems by the SAME factor.
+    const pairs=[];
+    const minimum=t=>t.radius*(t.base+minFraction*t.span);
+    for (let i=0;i<tracks.length;i++) {
+      const a=tracks[i];
+      for (let j=0;j<i;j++) {
+        const b=tracks[j];
+        if (!a.moons && !b.moons) continue;
+        const gap=Math.max(a.near-b.far,b.near-a.far);
+        const distance=gap>0 ? gap : inclinedGap(a,b,scale.radial);
+        const room=.90*(distance-(a.moons?0:a.radius)-(b.moons?0:b.radius));
+        // Truly intersecting parent tracks have no positive 3D corridor.
+        // They require screen-space handling.
+        if (room<=0) continue;
+        const factor=room/(minimum(a)+minimum(b));
+        if (a.moons) a.size=Math.min(a.size,a.radius*factor);
+        if (b.moons) b.size=Math.min(b.size,b.radius*factor);
+        pairs.push({a,b,room});
+      }
+    }
+    // Preserve the ordering of the illustrated discs. Keep the original
+    // ratio for near-equal neighbours without propagating one crowded
+    // system's reduction through the entire field.
+    tracks.sort((a,b)=>b.radius-a.radius);
+    for (let i=1;i<tracks.length;i++) {
+      const upper=tracks[i-1],lower=tracks[i];
+      lower.size=Math.min(lower.size,upper.size*Math.max(.85,lower.radius/upper.radius));
+    }
+    // Return spare room to the satellites after any change of parent size.
+    for (const {a,b,room} of pairs) {
+      const free=room-a.size*a.base-b.size*b.base;
+      const fraction=free/(a.size*a.span+b.size*b.span);
+      a.fraction=Math.min(a.fraction,fraction);
+      b.fraction=Math.min(b.fraction,fraction);
+    }
+    const radii=new Map(),orbits=new Map();
+    for (const {body,moons,size,floor,fraction} of tracks) {
+      radii.set(body,size);
+      if (!moons) continue;
+      for (const moon of moons) radii.set(moon,moon.radius*(size/body.radius));
+      orbits.set(body,d=>size*(floor+fraction*(original(body,d)-floor)));
+    }
+    return {radii,orbits};
+  }
+
+  // The catalogue and named tracks are fixed per field. Neither playback
+  // nor moving/locking the camera should change the fit or repeat the search.
+  const layouts=new WeakMap();
+  function scaleFor(state,host,systems) {
+    const scale=window.solarAtlas.scaleFor(state,host);
+    if (state.host!=='sun' || state.physical || state.parent || state.map || state.aligned) return scale;
+    if (!layouts.has(state.field)) layouts.set(state.field,new Map());
+    const modes=layouts.get(state.field);
+    if (!modes.has(state.linear)) modes.set(state.linear,fitSatellites(state.sceneBodies,systems,scale));
+    const {radii,orbits}=modes.get(state.linear);
+    return {...scale,orbits,bodyRadius:body=>radii.get(body) ?? scale.bodyRadius(body)};
+  }
+
   // One instant of the shared clock. Reproject from this same instant in
   // both views, including bodies outside the current overview selection.
   function snapshot(state,hosts,systems,scale) {
@@ -115,10 +221,10 @@ window.orbitWorld = (() => {
         // The local view uses its own distance scale. Elsewhere satellites
         // use a separate compressed offset in the illustrated overview.
         const km=radius/body.radius;
-        const orbit=local===body ? scale.radial : d=>{
+        const orbit=local===body ? scale.radial : scale.orbits?.get(body) || (d=>{
           if (local || state.physical) return d*km;
           return 2*radius*(d/body.radius)**.42;
-        };
+        });
         for (const moon of moons) {
           const path=orbitFor(moon,0,state,orbit);
           const toScene=offset=>local===body ? offset : relative(sum(center,axes.toWorld(offset)));
@@ -217,5 +323,5 @@ window.orbitWorld = (() => {
     }
     return {view,focal,cx,cy,a,b,h,near,point,rotated,planeRow,bodies};
   }
-  return {snapshot,pairView,phaseView,projection,saturnView};
+  return {scaleFor,snapshot,pairView,phaseView,projection,saturnView};
 })();
