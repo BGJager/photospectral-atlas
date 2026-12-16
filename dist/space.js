@@ -736,7 +736,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   $('stripInfo').onclick=mapHelp;
   function sources() {
     const rows=Object.values(hosts).map(host=>'<details><summary>'+host.name+' · '+host.planets.length+' 颗</summary>'+provenance(host)+'</details>');
-    modal('星图数据来源 · v0.7.2 预览','<h3>恒星和行星</h3><p>2026-12-15 核对 NASA 系外行星档案和 JPL 行星参数。行星计数仅含已确认行星，矮行星、小行星和卫星另列。轨道表显示文献中心值，误差与备选解见原始资料。</p>'+rows.join('')+
+    modal('星图数据来源 · v0.7.3 预览','<h3>恒星和行星</h3><p>2026-12-15 核对 NASA 系外行星档案和 JPL 行星参数。行星计数仅含已确认行星，矮行星、小行星和卫星另列。轨道表显示文献中心值，误差与备选解见原始资料。</p>'+rows.join('')+
       '<p>太阳邻域采用 '+link(censusUrl,'Reylé 等（2021）表 A.1')+' 的天球坐标和视差。TRAPPIST-1 位于 10 pc 外，采用 NASA 档案坐标及 '+link('https://academic.oup.com/view-large/403121406','距离表')+' 的 12.43 pc。</p>'+
       '<h3>光子谱与整细胞吸收谱</h3>'+spectrumSources()+
       '<p>太阳、比邻星、TRAPPIST-1 的示意光带使用 5 条吸收谱对应的 15 个历史相容度。巴纳德星、GJ 411 和波江座 ε 仅演示随距离变化的光量。</p>'+

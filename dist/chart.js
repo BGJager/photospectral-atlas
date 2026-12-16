@@ -18,12 +18,20 @@
   ];
   const percent = (fraction, digits=2) => (fraction*100).toFixed(digits)+'%';
   const bandShare = (star, band) => star.photons.slice(band.lo-400, band.hi-400).reduce((a,b)=>a+b,0);
+  // Both headers report the very same 700–750 nm sum as the band view and CSV.
+  window.farRedShare=star=>percent(bandShare(star,bands[3]));
   let series = [];
   let mode = 'line';
   let cursor = 280;
   let pinned = false;
   let bounds;
   let comparison = false;
+  let highlight=null;
+  window.highlightSpectrum=id=>{
+    if (!comparison || mode!=='line' || highlight===id) return;
+    highlight=id;
+    draw();
+  };
 
   function prepareCanvas() {
     const ratio = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -42,10 +50,10 @@
     if (!plot.clientWidth || !series.length || mode !== 'line') return;
     const {ctx, width, height} = prepareCanvas();
     const small = width < 600;
-    const top = 13;
-    const left = small ? 44 : 55;
-    const right = width - (small ? 11 : 20);
-    const bottom = height - 32;
+    const top = small ? 34 : 42;
+    const left = small ? 39 : 54;
+    const right = width - (small ? 13 : 21);
+    const bottom = height - (small ? 32 : 37);
     bounds = {left, right};
     const highest = Math.max(...series.map(item => Math.max(...item.photons)));
     const ceiling = [0.004,0.016,0.032].find(value => value >= highest) || highest*1.04;
@@ -53,15 +61,30 @@
     const yAt = fraction => bottom - fraction/ceiling*(bottom-top);
     const gradient = ctx.createLinearGradient(left,0,right,0);
     palette.forEach(([wave, color]) => gradient.addColorStop((wave-400)/350,color));
-    ctx.font = '12px "SFMono-Regular",Consolas,monospace';
-    ctx.fillStyle = '#9daabb';
+    // Delimit the four intervals with the same linear x scale as the curves.
+    // In particular the far-red interval spans 50 nm, half the other widths.
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.font=(small?'11':'13')+'px Arial,"Microsoft YaHei",sans-serif';
+    for (const band of bands) {
+      const x1=xAt(band.lo),x2=xAt(band.hi);
+      const fill=ctx.createLinearGradient(0,top,0,bottom);
+      fill.addColorStop(0,band.color+(band.lo===700?'16':'08'));
+      fill.addColorStop(1,band.color+'02');
+      ctx.fillStyle=fill;
+      ctx.fillRect(x1,top,x2-x1,bottom-top);
+      ctx.fillStyle=band.color;
+      ctx.fillText(band.name,(x1+x2)/2,top*.39);
+    }
+    ctx.font = (small?'11':'13')+'px "SFMono-Regular",Consolas,monospace';
+    ctx.fillStyle = '#adb1b9';
     ctx.lineWidth = 1;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'right';
     for(let i=0; i<=4; i++) {
       const y = yAt(ceiling*i/4);
-      ctx.fillText(percent(ceiling*i/4,1),left-10,y);
-      ctx.strokeStyle = '#a4bde422';
+      ctx.fillText(percent(ceiling*i/4,1),left-(small?6:12),y);
+      ctx.strokeStyle = '#dee0e026';
       ctx.beginPath();
       ctx.moveTo(left, y);
       ctx.lineTo(right, y);
@@ -71,15 +94,16 @@
     ctx.setLineDash([3,5]);
     for(let wave=400; wave<=750; wave+=50) {
       const x = xAt(wave);
-      ctx.strokeStyle = wave===700 ? '#ffffff50' : '#a4bde425';
+      ctx.strokeStyle = wave===700 ? '#ff9e915e' : wave%100===0 ? '#e6dfd635' : '#c8d0d51b';
       ctx.beginPath();
       ctx.moveTo(x,top);
       ctx.lineTo(x,bottom);
       ctx.stroke();
-      ctx.fillText(wave,x,bottom+22);
+      if (width>=360 || wave%100===0 || wave===750) ctx.fillText(wave,x,bottom+(small?20:23));
     }
     ctx.setLineDash([]);
-    for (const star of series) {
+    const ordered=highlight ? series.slice().sort((a,b)=>Number(a.id===highlight)-Number(b.id===highlight)) : series;
+    for (const star of ordered) {
       const line = new Path2D();
       star.photons.forEach((value, i) => line.lineTo(xAt(i+400.5),yAt(value)));
       if (!comparison) {
@@ -90,22 +114,28 @@
         ctx.save();
         ctx.clip(under);
         ctx.fillStyle = gradient;
-        ctx.globalAlpha = .27;
+        ctx.globalAlpha = .29;
         ctx.fillRect(left,top,right-left,bottom-top);
         const shade = ctx.createLinearGradient(0,top,0,bottom);
-        shade.addColorStop(0,'#090f1800');
-        shade.addColorStop(1,'#090f18e0');
+        shade.addColorStop(0,'#03050900');
+        shade.addColorStop(1,'#030509e0');
         ctx.globalAlpha = 1;
         ctx.fillStyle = shade;
         ctx.fillRect(left,top,right-left,bottom-top);
         ctx.restore();
       }
       ctx.strokeStyle = comparison ? star.color : gradient;
-      ctx.lineWidth = small ? 1.5 : 2;
+      ctx.save();
+      ctx.shadowColor=comparison?star.color+'42':'#d3deff45';
+      if (highlight && star.id!==highlight) ctx.globalAlpha=.35;
+      ctx.shadowBlur=small?2:5;
+      ctx.lineWidth = small ? 1.35 : (comparison?1.8:2.05);
+      if (highlight===star.id) ctx.lineWidth+=.65;
       ctx.stroke(line);
+      ctx.restore();
     }
     ctx.fillStyle = gradient;
-    ctx.fillRect(left, bottom+2, right-left, 4);
+    ctx.fillRect(left, bottom+2, right-left, 2);
     if (tip.hidden) return;
     const x = xAt(cursor+400.5);
     ctx.lineWidth = 1;
@@ -134,24 +164,26 @@
     plot.setAttribute('aria-valuetext',wave+' '+readouts.join('，'));
     const offset = x > width*.58 ? x-tip.offsetWidth-14 : x+14;
     tip.style.left = Math.max(0,Math.min(offset,width-tip.offsetWidth))+'px';
-    tip.style.top = top+'px';
+    tip.style.top = Math.min(top+5,height-tip.offsetHeight-2)+'px';
   }
 
   function showBands() {
-    byId('bandArea').replaceChildren();
+    const area=byId('bandArea');
+    area.replaceChildren();
     for (const star of series) {
-      const row = document.createElement('div');
-      row.className = 'bandRow';
-      const shares = bands.map(band => bandShare(star,band));
-      const track = shares.map((value,i)=>'<div style="--key:'+bands[i].color+';width:'+value*100+'%"></div>');
-      const values = shares.map((value,i)=>{
-        const band = bands[i];
-        return '<div><i class="swatch" style="--key:'+band.color+'"></i>'+band.name+
-          ' · '+band.lo+'–'+band.hi+'<span>'+percent(value)+'</span></div>';
+      const row=document.createElement('section');
+      row.className='bandRow';
+      row.style.setProperty('--star',star.color);
+      const shares=bands.map(band=>bandShare(star,band));
+      const track=shares.map((v,i)=>'<i style="--key:'+bands[i].color+';flex:'+v+'"></i>');
+      const values=shares.map((v,i)=>{
+        const band=bands[i];
+        return '<div style="--key:'+band.color+'"><dt><i class="swatch"></i>'+band.name+
+          '<small>'+band.lo+'–'+band.hi+'<span> nm</span></small></dt><dd>'+percent(v)+'</dd></div>';
       });
-      row.innerHTML = '<p><b>'+star.name+'</b><small>'+star.node+' K</small></p>'+
-        '<div class="track">'+track.join('')+'</div><div class="bandData">'+values.join('')+'</div>';
-      byId('bandArea').append(row);
+      row.innerHTML='<h3>'+star.name+'<small>模型 '+star.node+' K</small></h3>'+
+        '<div class="track" aria-hidden="true">'+track.join('')+'</div><dl class="bandData">'+values.join('')+'</dl>';
+      area.append(row);
     }
   }
 
@@ -159,6 +191,7 @@
     series = items;
     comparison = isComparison;
     mode = view;
+    highlight=null;
     pinned = false;
     tip.hidden = true;
     const line = mode==='line';
@@ -167,9 +200,11 @@
     byId('lineView').setAttribute('aria-pressed',line);
     byId('bandsView').setAttribute('aria-pressed',!line);
     byId('chartTitle').textContent = line ? '相对光子光谱' : '光子波段占比';
-    const node = series.length===1 ? '  ·  模型 '+series[0].node+' K' : '';
-    byId('model').textContent = 'PHOENIX / BT-Settl  ·  数据 v0.3'+node;
-    byId('unit').textContent = line ? '波长 (nm)  ·  每 1 nm 占 400–750 nm 总光子数的比例' : '各波段占 400–750 nm 总光子数的比例，波长单位 nm';
+    const node = !comparison ? '  ·  模型 '+series[0].node+' K' : '';
+    byId('model').textContent = 'PHOENIX / BT-Settl'+node+'  ·  数据 v0.3';
+    byId('unit').textContent = line ? '波长 (nm)  ·  每 1 nm 占 400–750 nm 总光子数的比例' : '波长 (nm)  ·  各波段占 400–750 nm 总光子数的比例';
+    byId('bandArea').classList.toggle('one',series.length===1);
+    plot.removeAttribute('aria-valuetext');
     if (line) draw();
     else showBands();
   }

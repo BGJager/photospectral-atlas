@@ -2,7 +2,7 @@
 :root { --sea: #a8e4bf; --hud: clamp(24px,3.1vw,74px); }
 .mast { width: calc(100% - 2*var(--hud)); max-width: 1820px; }
 nav { gap: clamp(19px, 3vw, 54px); }
-.inSpace header { background:#030406; border-color:#ddd6ca1c; }
+:is(.inSpace,.inSpectra) header { background:#030406; border-color:#ddd6ca1c; }
 #universe {
   overflow:clip;
   --deck: 80px;
@@ -373,11 +373,11 @@ nav { gap: clamp(19px, 3vw, 54px); }
   #scaleBox { top:-142px; }
 }
 
-.inSpace { --accent:#ebc694; --muted:#a6a8af; --hairline:#d6d5d322; }
-.inSpace .brand { font-weight:500; font-size:19px; }
-.inSpace .brand span { letter-spacing:.14em; font-size:12px; text-transform:uppercase; }
-.inSpace nav button { font-size:14px; letter-spacing:.06em; }
-.inSpace nav button[aria-pressed=true]::after { height:1px; }
+:is(.inSpace,.inSpectra) { --accent:#ebc694; --muted:#a6a8af; --hairline:#d6d5d322; }
+:is(.inSpace,.inSpectra) .brand { font-weight:500; font-size:19px; }
+:is(.inSpace,.inSpectra) .brand span { letter-spacing:.14em; font-size:12px; text-transform:uppercase; }
+:is(.inSpace,.inSpectra) nav button { font-size:14px; letter-spacing:.06em; }
+:is(.inSpace,.inSpectra) nav button[aria-pressed=true]::after { height:1px; }
 #scaleBox #align { border-right:1px solid var(--hairline); padding:0 14px 0 10px; }
 #measure[aria-pressed=true],#align[aria-pressed=true] { color:var(--accent); }
 #openData { display:flex; width:100%; justify-content:space-between; font-size:13px; border-top:1px solid var(--hairline); padding-top:11px; }
@@ -401,7 +401,7 @@ nav { gap: clamp(19px, 3vw, 54px); }
 #details:has(.portrait) #detailBody { padding-block:10px 19px; }
 #details:has(.portrait) p { margin:4px 0; }
 @media (min-width:821px) {
-  .inSpace { --head:65px; }
+  :is(.inSpace,.inSpectra) { --head:65px; }
   #life button,#planetStrip button { border-radius:6px; }
   #planetStrip button { font-size:13px; }
   #gesture { left:57%; }
@@ -427,14 +427,14 @@ nav { gap: clamp(19px, 3vw, 54px); }
   #gesture { bottom:16px; }
   #universe #viewport { height:clamp(330px,87vw,530px); }
   #universe.minimal #viewport { height:100svh; }
-  .inSpace .brand {font-size:16px}
-  .inSpace nav button { font-size:13px; letter-spacing:0; }
+  :is(.inSpace,.inSpectra) .brand {font-size:16px}
+  :is(.inSpace,.inSpectra) nav button { font-size:13px; letter-spacing:0; }
   #universe .marker span { padding-inline:3px; font-size:12px; }
   #lineLegend { font-size:12px; }
   #universe.lineup #gesture::before { content:'拖动球面 · 双指缩放'; }
 }
 @media(max-width:375px) {
-  .inSpace .brand {font-size:0}
+  :is(.inSpace,.inSpectra) .brand {font-size:0}
   #gesture::before { font-size:11px; }
   #coordinateTools { gap:2px; }
   #scaleBox button { font-size:12px; }

@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="research.css">
   <link rel="stylesheet" href="portraits.css">
   <link rel="stylesheet" href="solar.css">
+  <link rel="stylesheet" href="spectrum.css">
   <script defer src="profiles.js"></script>
   <script defer src="spectra.js"></script>
   <script defer src="art/star.js"></script>
@@ -169,7 +170,22 @@
   </main>
   <main id="spectral" hidden>
     <canvas id="field" aria-hidden="true"></canvas>
-    <section id="hero" class="wrap" aria-labelledby="starName">
+    <section id="hero" aria-labelledby="starName">
+      <div id="profile">
+        <button id="catalogue" aria-label="浏览全部恒星" title="浏览全部恒星"><svg><use href="#grid"/></svg>恒星目录</button>
+        <div class="title"><h1 id="starName"></h1><span id="latin" lang="en"></span></div>
+        <div id="tag"></div>
+        <div id="chooser" role="group" aria-label="选择恒星">
+          <button data-star="sun"><canvas width="104" height="104"></canvas>太阳</button>
+          <button data-star="proxima"><canvas width="104" height="104"></canvas>比邻星</button>
+          <button data-star="trappist1"><canvas width="104" height="104"></canvas>TRAPPIST-1</button>
+        </div>
+        <dl class="facts">
+          <div><dt>光谱型</dt><dd id="spectype"></dd></div>
+          <div><dt>有效温度</dt><dd id="temperature"></dd></div>
+          <div><dt>距地球</dt><dd id="distanceValue"></dd></div>
+        </dl>
+      </div>
       <div id="visual">
         <div class="halo"></div>
         <canvas id="orbits" aria-hidden="true"></canvas>
@@ -177,39 +193,32 @@
           <canvas id="globe" width="1200" height="1200"></canvas>
         </button>
       </div>
-      <div id="profile">
-        <div id="tag" class="kicker"></div>
-        <div class="title"><h1 id="starName"></h1><span id="latin"></span></div>
+      <div id="spectralNote">
+        <span class="region">远红光占比</span>
+        <div id="farValue"></div>
+        <span class="interval">700–750 nm</span>
         <p id="description"></p>
-        <dl class="facts">
-          <div><dt><svg><use href="#wave"/></svg>光谱型</dt><dd id="spectype"></dd></div>
-          <div><dt><svg><use href="#thermal"/></svg>有效温度</dt><dd id="temperature"></dd></div>
-          <div><dt><svg><use href="#distance"/></svg>距地球</dt><dd id="distanceValue"></dd></div>
-        </dl>
       </div>
-      <div id="chooser" role="group" aria-label="选择恒星">
-        <button data-star="sun"><canvas width="104" height="104"></canvas>太阳</button>
-        <button data-star="proxima"><canvas width="104" height="104"></canvas>比邻星</button>
-        <button data-star="trappist1"><canvas width="104" height="104"></canvas>TRAPPIST-1</button>
-        <button id="catalogue" aria-label="浏览全部恒星" title="浏览全部恒星"><svg><use href="#grid"/></svg></button>
+      <div id="viewerTools" role="group" aria-label="恒星示意图缩放">
+        <button id="zoomIn" aria-label="放大恒星" title="放大"><svg><use href="#plus"/></svg></button>
+        <button id="zoomOut" aria-label="缩小恒星" title="缩小"><svg><use href="#minus"/></svg></button>
+        <button id="zoomReset" title="恢复初始大小">1.0×</button>
       </div>
-      <div id="viewerTools"><button id="zoomOut" aria-label="缩小恒星" title="缩小"><svg><use href="#minus"/></svg></button><button id="zoomReset" title="恢复初始大小">1.0×</button><button id="zoomIn" aria-label="放大恒星" title="放大"><svg><use href="#plus"/></svg></button></div>
     </section>
-
-    <section id="panel" class="wrap" aria-labelledby="chartTitle">
+    <section id="comparison" hidden aria-label="选择对比恒星">
+      <div id="legend" role="group" aria-label="显示或隐藏恒星光谱，至少保留一颗"></div>
+    </section>
+    <section id="panel" aria-labelledby="chartTitle">
       <div class="chartHeader">
-        <h2><span id="chartTitle">相对光子光谱</span><button id="help" title="光谱说明" aria-label="光谱说明"><svg><use href="#info"/></svg></button></h2>
-        <div id="controls">
-          <div class="switch" role="group" aria-label="图表视图">
-            <button id="lineView" aria-pressed="true">光谱分布</button>
-            <button id="bandsView" aria-pressed="false">波段占比</button>
-          </div>
-          <button id="download" aria-label="导出当前数据 CSV" title="导出当前数据 CSV"><svg><use href="#save"/></svg></button>
+        <h2><svg aria-hidden="true"><use href="#wave"/></svg><span id="chartTitle">相对光子光谱</span><button id="help" title="光谱说明" aria-label="光谱说明"><svg><use href="#info"/></svg></button></h2>
+        <div class="switch" role="group" aria-label="图表视图">
+          <button id="lineView" aria-pressed="true">光谱分布</button>
+          <button id="bandsView" aria-pressed="false">波段占比</button>
         </div>
+        <button id="download" aria-label="导出当前数据 CSV" title="导出当前数据 CSV"><svg><use href="#save"/></svg><span>导出 CSV</span></button>
       </div>
-      <div id="legend"></div>
       <div id="lineArea">
-        <div id="plot" role="slider" tabindex="0" aria-label="选择波长分箱，按左右方向键移动" aria-valuemin="400.5" aria-valuemax="749.5" aria-valuenow="680.5">
+        <div id="plot" role="slider" tabindex="0" aria-label="选择波长分箱，按左右方向键移动" aria-valuemin="400.5" aria-valuemax="749.5" aria-valuenow="680.5" aria-describedby="unit">
           <canvas id="graph" aria-hidden="true"></canvas>
           <div id="tooltip" hidden></div>
         </div>
