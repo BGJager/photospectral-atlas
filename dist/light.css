@@ -1,0 +1,259 @@
+/* v0.8.1 · shared calibrated spectrum, track readings and climate reference */
+#studyPanel { --ice:#99dafa; --beam:#ffcf85; --mint:#87dfca; }
+#studyChoices button {flex:1 0 30%; min-width:0;}
+#studyPanel #studyResource {border-top:0}
+#studyShape {border-top:1px solid var(--hairline)}
+#studyPanel #studyClimate {border-top:1px solid var(--hairline)}
+#lightSource {
+  color:var(--ice); font-size:12px; max-width:59%; white-space:normal;
+  text-align:right; line-height:1.4; min-height:25px; justify-content:end;
+}
+#lightSource:hover, #studyWater:hover span,#lightActions button:hover,#hzDetails:hover,#literatureCard:hover {color:white}
+#studyAxis {font-size:12px;white-space:nowrap}
+#studyOrbitRow {gap:7px}
+#studyOrbitRow .rsSelect {min-width:0;flex:1 1 145px;}
+#studyOrbitRow select {min-width:0}
+#studyLocate {flex-shrink:0}
+.flPrimary {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px;
+  margin-top:11px; background:linear-gradient(90deg,#d5e8ff07,transparent);
+  border-left:2px solid #ffcc74bd; padding-left:11px;
+}
+.flPrimary small {color:#b7c6d7;font-size:12px;display:block}
+.flPrimary output {display:block; line-height:1.15;font-size:clamp(24px,1.84vw,34px);font-weight:400;
+  letter-spacing:.012em;font-variant-numeric:tabular-nums; color:var(--beam); margin:3px 0 0;}
+#pfdClock {padding-left:16px;border-left:1px solid #c5defb24}
+#pfdNow {color:var(--mint)}
+#pfdUnit {font-size:12px; color:#c0cedc; margin-top:9px}
+.flRange {position:relative; margin:14px 6px 8px; height:3px;
+  background:linear-gradient(90deg,#5c8dba,#84e4db,#ffd28c);border-radius:8px}
+#pfdDot,#hzPosition {
+  display:block;position:absolute;top:50%;width:8px;height:8px;background:#eafdff;
+  box-shadow:0 0 0 2px #07101b,0 0 10px #acffff8c;border-radius:50%;transform:translate(-50%,-50%);
+}
+#pfdDynamic.circular :is(.rangeEnds,.flRange) {display:none}
+#pfdDynamic.circular {margin-top:3px}
+.rangeEnds,#flOngoing,#hzLabels,#lightActions {
+  display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;
+  font-size:12px;font-variant-numeric:tabular-nums;color:var(--rs-grey);
+}
+#flOngoing {margin-top:5px;color:#e0e6ed}
+#pfdRadius {color:var(--mint)}
+#pfdMessage {color:#f5ce92;font-size:12px;line-height:1.55;margin-top:7px}
+#studyPanel #studyPlace {font-size:12px;margin-top:5px}
+#lightActions {margin:7px 0 -3px}
+#lightActions button,#hzDetails,#literatureCard {font-size:13px;color:var(--ice);gap:6px;min-height:29px}
+#lightActions svg {width:15px;height:15px}
+#lightActions #saveOrbit {color:#c2cdd8}
+#lightActions #saveOrbit:hover {color:#fff}
+#studyPanel #studyClimateState {display:block;font-size:13px;color:var(--ice)}
+#hzHeading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
+#hzCaution {font-size:12px;color:#ffd292;display:inline-flex;align-items:center;gap:5px;line-height:1.55}
+#hzCaution:before {content:'';background:currentColor;width:5px;height:5px;border-radius:50%;opacity:.9}
+#hzLine {position:relative;height:10px;margin:15px 7px 10px;
+  border-radius:2px;background:linear-gradient(90deg,#b879491f,#d5e7ff16);
+  box-shadow:inset 0 1px #ffffff0b,inset 0 -1px #ffffff0b}
+#hzSpan,#hzOrbit,#hzPeak {position:absolute}
+#hzSpan {background:#419ed765;height:100%;border-inline:1px solid #99e3ff}
+#hzOrbit {background:#e8ecffd4;height:2px;top:4px}
+#hzPeak {background:var(--beam);height:18px;top:-4px;width:2px}
+#hzLabels {color:#b8def4}
+#hzKey {font-size:11.5px;color:#9eadbc;margin-top:5px}
+#hzOrbitInfo {font-size:13px;margin-top:6px}
+#hzFraction {font:19px var(--mono);color:#ade5ff}
+#rayChoice {display:flex;align-items:center;font-size:12px;gap:6px;margin:6px 0 0;color:#bdd4e6;cursor:pointer}
+#rayChoice input {accent-color:#94d4ec;width:15px;height:15px;margin:0}
+#studyPanel #studyClimateNote {font-size:12px; margin-top:6px}
+#hzDetails,#literatureCard {margin:6px 15px -4px 0}
+#literatureCard::after {content:' ↗'}
+#bioPanel.waterOn :is(.ramp,.rampLabels) {display:none}
+#teachKey,#waterChip {display:flex;gap:6px;align-items:center; font-size:12px;font-variant-numeric:tabular-nums}
+#teachKey {color:#ffda98; margin:3px 0 6px}
+#teachKey b {margin-left:auto;font:12px var(--mono)}
+#teachKey i {width:16px;border-top:2px dashed #ffca79}
+#waterChip {width:100%;color:#9bdcff;justify-content:start;min-height:24px;
+  padding-top:4px; margin-top:5px; border-top:1px solid var(--hairline)}
+#waterChip span {margin-left:auto;color:#cbdceb;font-size:15px}
+#waterChip i {width:15px;height:9px;background:#5ab6ea6e;border-inline:1px solid #b1deff}
+#waterChip:hover {color:white}
+#bioPanel.compactBand #teachKey {margin:0 0 1px;font-size:11px}
+#bioPanel.compactBand #waterChip {position:absolute;bottom:8px;left:14px;margin:0;padding:0;border:0;
+  width:auto;font-size:11px;min-height:20px}
+#bioPanel.compactBand.waterOn #teachKey {margin-left:108px;justify-content:end;gap:5px;font-size:0}
+#bioPanel.compactBand.waterOn #teachKey span {font-size:11px}
+#bioPanel.compactBand.waterOn #teachKey b {margin-left:0}
+#bioPanel.compactBand.waterOn #teachKey i {width:12px}
+#bioPanel.compactBand.waterOn #waterChip span {margin-left:0}
+#bioPanel.compactBand.waterOn .bandBody {padding-bottom:1px}
+@media(min-width:1280px) and (max-height:750px){
+  #universe:not(.lineup):has(#bioPanel.compactBand) #planetInfo {top:180px;padding-block:8px}
+  #universe #bioPanel.compactBand {padding-block:8px}
+  .withStudy #bioPanel.compactBand #waterChip {bottom:6px}
+}
+@media(max-width:400px){
+  #studyAxis{font-size:11px}
+  #studyOrbitRow .rsSelect{max-width:none}
+}
+#universe.satellites #waterChip {display:none}
+
+.histActions {display:flex;justify-content:end;align-items:center;gap:15px;min-width:0}
+#toAbsolute,#toHistory {gap:6px;font-size:13px;min-height:36px; color:#a1deff}
+#toAbsolute svg {width:17px}
+#toHistory::before {content:'‹';font-size:20px;line-height:1}
+#toAbsolute:hover,#toHistory:hover {color:#fff}
+#absChooser {display:flex;position:relative;max-width:240px;align-items:center;margin-top:clamp(12px,2vh,26px)}
+#absStar,#absBar select {font-size:14px;appearance:none;padding:0 33px 0 12px;height:36px;background:#0e1822be;
+  color:#edf3fc;border-radius:6px;border:1px solid #b9d7f73b;width:100%;min-width:0}
+#absChooser svg {position:absolute;right:10px;width:16px;height:16px;fill:none; stroke:#a9bfd7; stroke-width:1.5;pointer-events:none}
+#spectral.absolute #description {font-size:13px; line-height:1.72}
+#spectral.absolute #farValue {font-variant-numeric:tabular-nums;letter-spacing:-.025em;font-size:clamp(28px,2.6vw,49px)}
+#spectral.absolute.comparing {--stage:clamp(230px,31svh,390px)}
+#absLegend {height:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-inline:var(--inset)}
+#absLegend button {display:flex;min-width:0;position:relative;gap:0;flex-direction:column;justify-content:center;color:var(--light)}
+#absLegend button+button:before {content:'';height:55%;width:1px;position:absolute;left:0;
+  background:linear-gradient(transparent,#faf0df32,transparent)}
+#absLegend img {aspect-ratio:1;width:min(86%,calc(var(--stage) - 98px));max-height:246px;object-fit:contain;
+  transition:opacity .2s, transform .4s;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--key) 14%, transparent))}
+#absLegend button:not(:disabled):hover img {transform:scale(1.05)}
+#absLegend .legendTitle {font-size:clamp(14px,1.12vw,22px);gap:7px;justify-content:center}
+#absLegend button>span {display:flex;flex-direction:column;gap:3px;align-items:center}
+#absLegend small {color:#b0bdc9;font-size:12px;}
+#absLegend strong {font:clamp(13px,1vw,18px) var(--mono);color:var(--key)}
+#absLegend [aria-pressed=false] img {filter:grayscale(.8);opacity:.46}
+#absLegend [aria-pressed=false]>span {opacity:.63}
+#absLegend [aria-pressed=false] i {color:transparent;background:transparent;border:1px solid var(--key)}
+#absLegend [aria-pressed=false] strong {color:#94a6bd}
+#absolute {
+  flex:1 0 auto;position:relative;display:flex;flex-direction:column;padding-inline:var(--inset);
+  border-top:1px solid #c6d9e433;background:linear-gradient(#0b111ac7,#05090e 45%,#030609);
+}
+.absHead {display:grid; grid-template-columns:1fr auto 1fr;align-items:center;min-height:62px}
+.absHead h2 {font-weight:400;letter-spacing:.05em;font-size:clamp(16px,1.3vw,22px);display:flex;align-items:center;gap:9px}
+.absHead h2>svg {height:22px;width:22px;fill:none;stroke:#ffcd87;stroke-width:1.7}
+#absAbout {color:var(--muted);padding:5px 0}
+#absAbout svg {width:17px}
+#absDownload {font-size:13px;padding:0 12px;height:35px;border:1px solid #c7deff44;border-radius:6px;color:#d2dfeb}
+#absDownload:disabled {opacity:.5}
+.absKinds {display:flex;gap:25px}
+.absKinds button {font-size:14px;color:var(--muted);border-bottom:1px solid transparent;height:35px}
+.absKinds [aria-pressed=true] {color:var(--accent);border-bottom-color:var(--accent)}
+#absBar {display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:0 0 10px}
+#absBar label {position:relative;min-width:0}
+#absBar label::before {content:'';pointer-events:none;position:absolute;right:11px;top:11px;
+  width:6px;height:6px;border-bottom:1.5px solid #afbccc;border-right:1.5px solid #afbccc;transform:rotate(45deg)}
+#absBar select {cursor:pointer;font-size:13px;padding-left:10px;padding-right:26px;height:32px;width:auto;background:#0b121a;}
+#absBar select:disabled {opacity:.48;cursor:default}
+#absBar option,#absBar optgroup,#absStar option {background:#0d1723}
+#absBar label:has(#absTrack) {max-width:248px}
+#absBar #absTrack {width:100%}
+#absScale {border:1px solid #c7dfff42;border-radius:6px;font-size:13px;min-height:32px;padding:0 11px;color:#adbbce}
+#absScale[aria-pressed=true] {color:var(--accent);background:#ffcc8313;border-color:#ecb67175}
+#absUnits {margin-left:auto;font-size:13px;color:#c5d2de}
+#absChart {position:relative;flex:1 1 auto;min-height:220px;cursor:crosshair;touch-action:pan-y;}
+#absGraph {display:block;position:absolute;inset:0;width:100%;height:100%}
+#absRead {position:absolute;pointer-events:none;background:#080f18f5;border:1px solid #acc8e742;top:9px;
+  min-width:192px;max-width:100%;border-radius:8px;padding:10px 13px;font-size:12px;box-shadow:0 5px 20px #0007;}
+#absRead b {font-weight:400;color:#c3cfe1}
+#absRead div {display:flex;align-items:center;justify-content:space-between;color:#c5d0da;gap:16px;margin-top:6px}
+#absRead strong {font:13px var(--mono);color:var(--series)}
+#absNone {display:grid;place-content:center;min-height:220px;font-size:15px;color:#c8d5e0}
+.absFoot {display:flex;align-items:center;gap:6px 14px;min-height:49px; padding:9px 0;flex-wrap:wrap;
+  font-size:12px;color:#b2bfcd}
+#absSources {color:#b7dffd;font-size:13px}
+#absSources::after {content:'↗'}
+#absAlert {color:#e9c38a;margin-left:auto}
+#absAlert:empty {display:none}
+#absBar:has(#absPosition option[value="one"]:checked) #absTrack {display:none}
+#absLabel {font-variant-numeric:tabular-nums}
+@media(max-width:700px) {
+  #absBar:has(#absTrack:disabled) #absPosition{width:100%}
+  #absolute #absBar:has(#absTrack:disabled) label:has(#absPosition){grid-column:2}
+  #absolute #absBar:has(#absTrack:disabled) #absScale{grid-row:1}
+  #absolute #absBar:has(#absTrack:disabled) #absUnits{grid-row:2}
+  #absolute #absBar:has(#absTrack:disabled) {grid-template-columns:minmax(115px,1fr) minmax(92px,1fr) 57px;}
+}
+@media(min-width:1280px) and (max-width:1520px){
+  .withStudy #absLegend .legendTitle {font-size:14px}
+  .withStudy #absLegend img {width:min(90%,calc(var(--stage) - 110px))}
+  .withStudy #absLegend .legendTitle i {width:14px;height:14px}
+  .withStudy #absBar {gap:7px}
+  .withStudy #absBar label:has(#absTrack) {width:207px}
+}
+@media(max-width:1040px){
+  .histActions {gap:10px}
+  #toAbsolute svg,#download span,#absDownload span {display:none}
+  #download,#absDownload {padding:0;width:35px}
+  #absLegend .legendTitle {gap:4px;font-size:13px}
+  #absLegend .legendTitle i {width:13px;height:13px}
+  #absLegend .legendTitle i::before {width:5px;height:3px}
+}
+@media(max-width:825px){
+  #spectral.absolute.comparing {--stage:244px}
+  #absLegend {grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr}
+  #absLegend button {flex-direction:row;justify-content:start;gap:4px}
+  #absLegend button+button:before {display:none}
+  #absLegend img {width:min(42%,97px)}
+  #absLegend button>span {align-items:flex-start}
+  #absBar label:has(#absTrack){max-width:204px}
+  #absBar {gap:6px}
+  #absUnits {font-size:11.5px}
+  #absBar select,#absScale {font-size:12px}
+  #absAlert {margin-left:0}
+}
+@media (min-width:821px) and (max-height:810px){
+  #universe:not(.lineup):has(#bioPanel.muted.waterOn) #planetInfo{top:178px;padding-block:8px}
+  #universe #bioPanel.muted.waterOn{padding-block:11px}
+  #bioPanel.muted.waterOn #offText{margin-top:5px}
+}
+@media(max-width:700px) {
+  #spectral.absolute:not(.comparing) #visual{width:min(100%,calc(var(--stage) - 200px))}
+  #spectral.absolute #farValue {font-size:25px}
+  #spectral.absolute #spectralNote {max-width:96%;transform:translateY(-23px)}
+  #spectral.absolute #spectralNote .region {font-size:12px;line-height:1.45}
+  #absChooser {grid-row:3;grid-column:1/3;max-width:none;margin-top:5px}
+  #absStar {height:34px}
+  #absLegend {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+  #absLegend img {width:min(36%,69px)}
+  #absLegend button>span {gap:1px}
+  #absLegend .legendTitle {font-size:13px}
+  #absLegend strong {font-size:12px}
+  #absLegend small {font-size:11px}
+  .absHead {min-height:54px;display:flex;justify-content:space-between;gap:5px}
+  .absHead h2 {font-size:15px;gap:4px}
+  .absHead h2>svg {display:none}
+  .absKinds {gap:9px}
+  .absKinds button {font-size:13px}
+  #absAbout svg {width:15px}
+  .histActions {gap:7px}
+  #toHistory,#toAbsolute {font-size:12px;gap:3px}
+  #absBar {display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr) 66px;}
+  #absBar label:has(#absTrack){max-width:none;grid-column:1/3;grid-row:2}
+  #absBar label:has(#absPosition) {grid-column:2/4}
+  #absBar select {width:100%}
+  #absUnits {grid-row:3;grid-column:1/-1;margin:3px 0 0;font-size:12px}
+  #absScale {grid-column:3;grid-row:2;padding:0 7px}
+  .absFoot {gap:4px 10px;padding-block:11px 21px}
+  #absRead {font-size:11.5px;padding:8px}
+  #absRead div {gap:8px}
+}
+@media(max-width:445px){
+  .chartHeader,.absHead {min-height:80px;height:auto;display:grid;grid-template-columns:1fr auto;
+     grid-template-rows:43px 34px;gap:0 9px;padding-top:3px}
+  .chartHeader .switch,.absKinds {grid-column:1/3;grid-row:2;justify-content:start;gap:20px;align-self:start}
+  .chartHeader h2,.absHead h2 {font-size:15px}
+  #absBar {margin-top:9px}
+  #absBar select {height:34px}
+  #absDownload,#download {height:32px;width:32px}
+  #studyPanel #lightSource {font-size:11px}
+  .flPrimary output {font-size:24px}
+  .flPrimary {gap:8px}
+  #pfdClock {padding-left:10px}
+}
+@media(max-width:360px){
+  #absLegend img {width:29%}
+  #absLegend .legendTitle {font-size:12px}
+  #absLegend strong {font-size:11.5px}
+  #absLegend {padding-inline:3%}
+  #absBar select {padding-left:6px;padding-right:20px}
+  #absBar label::before {right:7px}
+}

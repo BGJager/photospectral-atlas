@@ -1,5 +1,5 @@
 'use strict';
-window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
+window.createAtlas = function createAtlas({stars,modal,link,censusUrl,onStudyChange}) {
   const $ = id=>document.getElementById(id);
   const hosts = {
     sun:{ ...stars.sun, anchor:1.00000261, reference:'地球', category:'太阳系' },
@@ -26,6 +26,9 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       art:key==='sun' ? planet.id : key+'-'+planet.id,radius:radiusKm[key]?.[index]
     }));
   }
+  const V=window.AtlasVoyage,VUI=window.VoyageUI;
+  const featured=Object.keys(hosts);
+  for(const [key,h] of V.extras)hosts[key]=h;
   const solar=window.solarAtlas;
   const fields=solar.ranges(hosts.sun.planets);
   const systems=solar.createSystems(hosts.sun.planets);
@@ -50,7 +53,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   const state = {
     range:'planets', field:fields.planets, parent:null, bodies:[], sceneBodies:[], belts:true, physical:false,
     host:'sun', inspecting:false, sunLayer:'halpha', aligned:false, measured:false, map:false, hidden:false, picked:null, hover:null, linear:false,
-    playing:false, days:0, rate:.2, following:false, band:false, organism:'pcc6912', target:1
+    playing:false, days:0, rate:.2, following:false, water:false, waterRay:true, band:false, compactBand:false, organism:'pcc6803', target:1
   };
   const currentHost = ()=>hosts[state.host];
   const organism = ()=>organisms[state.organism];
@@ -58,6 +61,8 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   const getIndex = ()=>profiles[profileId()].overlap[state.host];
   let sharedTarget=1;
   const scene=window.createScene({state,hosts,systems,activateBody,getIndex,navigate,enter});
+  state.near=window.createNeighbourhood({scene,state,enter,toggleMap,locate:locateOrbit,modal,link,update:onStudyChange});
+  const voyage=VUI.install({state,hosts,scene,modal,link,enter,toggleMap,locate:locateOrbit,update:onStudyChange});
   const icon = id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
   const distance = host=>host.pc===0 ? '距离原点 0 pc' : (host.pc*3.26156).toFixed(2)+' 光年';
   const distanceLabel=p=>p.moon ? p.a.toLocaleString('zh-CN')+' km' : p.a+' AU';
@@ -129,6 +134,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
         '轨道距离按比例显示，天体半径适度放大。'],
       ['真实比例','半径和轨道共用长度标尺。十字标记微小天体或半径待约束的目标。']
     ];
+    if(currentHost().voyage)options.pop(); // unmeasured radii do not support physical scale
     modal('空间比例','<div class="scaleChoices"></div><p>单击天体或底栏缩略图锁定，双击进入特写。滚轮可逐步靠近。</p>');
     options.forEach(([title,hint],index)=>{
       const button=document.createElement('button');
@@ -166,7 +172,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     control.title=state.map ? '切换星际距离比例' : '选择天体和轨道的比例';
     control.classList.toggle('selectScale',!state.map);
     $('universe').classList.toggle('physical',state.physical && !state.map && !state.aligned);
-    $('wheelHelp').textContent=state.map?'上滚进入当前恒星系　·　点击恒星切换':
+    $('wheelHelp').textContent=state.map?'点选星点查资料　·　拖动旋转　·　滚轮缩放':
       state.physical && !state.aligned?'十字标位　·　滚轮缩放':
       '双击或上滚看特写　·　下滚到'+(state.parent?'太阳系':'近邻星空');
   }
@@ -191,7 +197,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     scene.schedule();
   };
   function thumbnail(body) {
-    if (window.atlasAssets[body.art]) {
+    if (window.atlasAssets[body.art] || body.voyage) {
       return '<canvas width="112" height="112" aria-hidden="true" data-sphere="'+body.art+'"></canvas>';
     }
     return '<img alt="" src="art/'+body.art+'.webp">';
@@ -209,8 +215,15 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   const sceneBody=id=>state.sceneBodies.find(p=>p.id===id);
   const lockedPlanet=()=>sceneBody(state.picked);
   function syncLock() {
+    onStudyChange();
     const target=(state.map?null:lockedPlanet()) || state.parent || currentHost();
     $('lockAction').querySelector('span').textContent=(state.map?'进入 ':'锁定 · ')+target.name;
+    const abbreviation=$('lockAction').querySelector('span');
+    const suffix=target.period?target.id:'恒星';
+    if(!state.map&&currentHost().voyage){
+      abbreviation.dataset.abbr='锁定 · '+suffix;
+      $('lockAction').setAttribute('aria-label','查看 '+target.name+' 特写');
+    }else{delete abbreviation.dataset.abbr;$('lockAction').removeAttribute('aria-label');}
     $('lockAction').title=state.map?'进入'+target.name:'查看'+target.name+'特写';
     $('lockAction').onclick=()=>state.map ? toggleMap() : showPortrait(lockedPlanet());
     for (const b of $('planetStrip').children) {
@@ -295,6 +308,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   function bodyDetail(planet) {
     const card=$('planetInfo');
     card.hidden=!planet;
+    voyage.selection(planet);
     if (!planet) return;
     card.innerHTML='<button aria-label="关闭天体详情" id="closePlanet">'+icon('close')+'</button>'+
       '<div class="planetHeading">'+thumbnail(planet)+'<div><small>'+
@@ -305,6 +319,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       '<div class="row bodyActions"><button id="follow">'+icon('focus')+' 跟随</button>'+
       '<button id="bodyPortrait">'+icon('expand')+' 特写</button>'+
       '<button id="orbitSource">轨道来源 '+icon('info')+'</button></div>';
+    if(currentHost().voyage)voyage.describe(card,planet);
     addMoonLink(card,planet);
     drawThumbnails(card);
     $('follow').hidden=state.aligned;
@@ -312,7 +327,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     scene.follow(state.following);
     $('bodyPortrait').onclick=()=>showPortrait(planet);
     $('closePlanet').onclick=()=>selectBody(null);
-    $('orbitSource').onclick=mapHelp;
+    $('orbitSource').onclick=currentHost().voyage?voyage.explain:mapHelp;
   }
   function setScrubPeriod() {
     const host=currentHost();
@@ -365,9 +380,10 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     scene.schedule();
   }
   document.addEventListener('keydown',e=>{
-    if (e.key==='Escape' && !$('details').open && !state.hidden) {
+    if (e.key==='Escape' && !$('details').open && !$('leafStage').open && !$('budgetStage').open && !state.hidden) {
       if (state.inspecting) { closePortrait(); return; }
       if ($('universe').classList.contains('minimal')) { $('clearSky').click(); return; }
+      if (state.map && state.near.escape()){ e.preventDefault();return; }
       if (state.picked && !state.map) selectBody(null);
       else if (state.map || state.parent) toggleMap();
     }
@@ -514,7 +530,8 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   }
   function buildHostMenu(node) {
     node.replaceChildren();
-    for (const [id,h] of Object.entries(hosts)) {
+    for (const id of featured) {
+      const h=hosts[id];
       const button=document.createElement('button');
       if (node===$('mapList')) {
         button.dataset.host=id;
@@ -542,12 +559,45 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     $('quickHost').append(button);
   }
   $('systems').onclick=()=>{
+    if(state.map){state.near.selectInput();return;}
     modal('选择恒星系','<div id="hostMenu" class="hostMenu"></div><p>有已确认行星的系统可切换光合生物。半人马座 α A 与 B 共享双星轨道视图。</p>');
     buildHostMenu($('hostMenu'));
+    voyage.suggestions($('detailBody'));
+    const browse=document.createElement('button');browse.id='ncOpenCatalogue';browse.textContent='打开 10 pc 星表 · 搜索恒星与行星';
+    browse.onclick=()=>{$('details').close();toggleMap();state.near.selectInput();};
+    $('hostMenu').before(browse);
   };
   const hint=$('bioPanel').querySelector('.bioHint');
   hint.innerHTML='<output id="shapeIndex"></output><select id="condition" aria-label="培养光照"></select>';
   const conditionMenu=$('condition');
+  let studyDocked=false, controlsExpanded=false;
+  function syncBandLayout() {
+    const canFold=studyDocked && state.band;
+    state.compactBand=canFold && !controlsExpanded;
+    $('bioPanel').classList.toggle('compactBand',state.compactBand);
+    const more=$('bandMore');
+    more.hidden=!canFold;
+    more.setAttribute('aria-expanded',canFold && controlsExpanded);
+    const action=controlsExpanded?'收起':'展开';
+    more.querySelector('span').textContent=action;
+    more.title=action+'光量示意带控制';
+    more.setAttribute('aria-label',more.title);
+    const profileLabel=organism().code+' · '+(getIndex()===undefined?'距离示意':conditions[organism().condition]);
+    $('bandTargetLabel').textContent=state.compactBand ? profileLabel : '假设目标光量 T';
+    $('relativeLight').setAttribute('aria-label','假设目标光量 T，'+profileLabel);
+    $('relativeReadout').textContent=(state.compactBand?'T ':'')+state.target.toFixed(2)+'×';
+    scene.schedule();
+  }
+  function setStudyDocked(value) {
+    if (studyDocked===value) return;
+    studyDocked=value;
+    controlsExpanded=false;
+    syncBandLayout();
+  }
+  $('bandMore').onclick=()=>{
+    controlsExpanded=!controlsExpanded;
+    syncBandLayout();
+  };
   conditionMenu.onchange=()=>{
     organism().condition=conditionMenu.value;
     syncBiology();
@@ -558,7 +608,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     }
     const index=getIndex();
     const research=index!==undefined;
-    $('shapeIndex').textContent=research ? '相容度 C = '+index.toFixed(3) : '仅距离示意 · 暂无相容度';
+    $('shapeIndex').textContent=research ? '历史 C = '+index.toFixed(4) : '仅距离示意 · 暂无相容度';
     conditionMenu.hidden=!research;
     if (research && conditionMenu.dataset.org!==state.organism) {
       conditionMenu.dataset.org=state.organism;
@@ -572,24 +622,30 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     $('understand').querySelector('span').textContent=research ? '吸收谱与相容度对照' : '怎样解读这条光带？';
     state.target=research ? sharedTarget : organism().target;
     $('relativeLight').value=state.target;
-    $('relativeReadout').textContent=state.target.toFixed(2)+'×';
+    syncBandLayout();
+    setClimate(state.water,state.waterRay);
+    const au=currentHost().anchor*Math.sqrt((index??1)/state.target);
+    $('teachAU').textContent=Number.isFinite(au)?window.OrbitLight.au(au,4):'';
     $('bandToggle').setAttribute('aria-checked',state.band);
     $('bioPanel').classList.toggle('muted',!state.band);
     $('offText').hidden=state.band;
     $('openData').querySelector('span').textContent=research?'5 条吸收谱 · 15 个相容度值':'光量示意说明';
-    scene.schedule();
+    onStudyChange();
   }
   for(const [id,bio] of Object.entries(organisms)) {
     const button=document.createElement('button');
     button.dataset.org=id;
     button.innerHTML='<img alt="" src="art/'+id+'.webp"><span><strong>'+bio.code+'</strong><em>'+bio.name+'</em></span><i></i>';
-    button.onclick=()=>{
-      state.organism=id;
-      syncBiology();
-    };
+    button.onclick=()=>setOrganism(id);
     $('life').append(button);
   }
+  function setOrganism(id) {
+    if (!Object.hasOwn(organisms,id)) return;
+    state.organism=id;
+    syncBiology();
+  }
   $('bandToggle').onclick=()=>{
+    controlsExpanded=false;
     state.band=!state.band;
     syncBiology();
   };
@@ -602,8 +658,8 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   function spectrumSources() {
     return '<p>历史模型光子谱取自 PHOENIX / BT-Settl 的 1 nm 分箱。太阳、比邻星、TRAPPIST-1 分别取 5800、2900、2600 K。2600 K 来自 cool 包，另两组来自 hot 包，跨包比较可能受网格版本影响。模型文件与列名见恒星光谱页。</p>'+
       '<p>历史相容度 C 使用 400–750 nm 等总光子条件。每条恒星光子谱与单位面积整细胞吸收谱的重叠值，除以太阳与 PCC 6803 模拟太阳光状态的重叠值，得到无量纲比值。此量仅比较谱形。</p>'+
-      '<p>PCC 6803 和 PCC 6912 取图 6 数字化曲线。'+link('https://doi.org/10.3389/fpls.2023.1070359','Battistuzzi 等（2023）')+'</p>'+
-      '<p>MBIC 11017 取图 1a 原始数值。'+link('https://doi.org/10.1111/nph.70188','Oliver 等（2025）')+' · '+link('https://doi.org/10.5281/zenodo.15308510','Zenodo 数据')+'</p>';
+      '<p>PCC 6803 和 PCC 6912 沿用图 6B、6A 的历史数字化曲线。基准为第 21 天 SOL 条件下的 PCC 6803，作者逐点数表仍待核实。'+link('https://doi.org/10.3389/fpls.2023.1070359','Battistuzzi 等（2023）')+'</p>'+
+      '<p>MBIC 11017 取图 1a 的作者归一数表。站内吸收权重按窗口再次归一。'+link('https://doi.org/10.1111/nph.70188','Oliver 等（2025）')+' · '+link('https://doi.org/10.5281/zenodo.15308510','Zenodo 数据')+' · '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'</p>';
   }
   function compareShapes() {
     const canvas=$('signals');
@@ -674,10 +730,10 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
       '<div class="traceKey"><span>'+currentHost().name+' · 光子谱</span><output id="traceSelection"></output></div>'+
       '<canvas id="signals" role="img"></canvas>'+
       '<p class="traceNote">波长（nm） · 每条曲线按自身峰值缩放。点选下方培养条件，同时切换星图上的吸收谱。</p>'+
-      '<table id="compatibility"><caption>等光子条件下的相对光谱相容度 C</caption><thead><tr><th scope="col">菌株与培养光</th>'+headings+'</tr></thead><tbody>'+rows+'</tbody></table>'+
+      '<table id="compatibility"><caption>历史相对光谱相容度 C · 400–750 nm 等总光子</caption><thead><tr><th scope="col">菌株与培养光</th>'+headings+'</tr></thead><tbody>'+rows+'</tbody></table>'+
       '<p class="traceNote">以太阳 × PCC 6803 模拟太阳光状态为 1。C 反映谱形匹配程度，无法单独预测生长。</p>'+
       '<details><summary>数据来源与归一化</summary>'+spectrumSources()+'</details>'+
-      '<button class="researchLink" id="bandMethod">光合宜居带怎样绘制？ '+icon('info')+'</button>');
+      '<button class="researchLink" id="bandMethod">光量示意带怎样绘制？ '+icon('info')+'</button>');
     for (const button of $('compatibility').querySelectorAll('button')) {
       button.onclick=()=>{
         const row=profileRows.find(item=>item.id===button.dataset.id);
@@ -696,12 +752,12 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     const research=index!==undefined;
     const reference=host.reference+(state.host==='gj411'?'':'的半长轴');
     const assumption=research ?
-      '采用历史相对光谱相容度 C = '+index.toFixed(3)+'（'+conditions[organism().condition]+'）。三颗有光谱的恒星共用目标光量 T，便于比较吸收谱形的影响。' :
+      '采用历史相对光谱相容度 C = '+index.toFixed(4)+'（'+conditions[organism().condition]+'）。三颗有历史谱形的恒星共用目标光量 T，便于比较吸收谱形的影响。' :
       '此恒星缺少配套的光谱相容度，仅演示距离效应。各菌株的预设光量为独立假设，切换时改变的是目标光量 T。';
-    modal('光合宜居带 · 概念示意',
-      '<p>近处光照可能过强，远处又可能不足。绿色表示接近假设适宜光量，黄色约相差 2 倍，红色约相差 4 倍，更远处逐渐淡出。虚线标记目标光量所在的位置。</p>'+
+    modal('光量示意带 · 教学情景',
+      '<p>绿色表示接近假设目标光量，黄色约相差 2 倍，红色约相差 4 倍，更远处逐渐淡出。金色虚线表示 Q = T。若同时开启传统液态水宜居带，浅蓝底色只表示气候参考范围，光量仅保留金色目标线。</p>'+
       '<h3>'+host.name+' × '+organism().code+'</h3><p>'+assumption+'</p>'+
-      '<p>把'+reference+'取作参考半径 r₀，约定该处未加权光量为 1。示意光量 Q = '+(research?'C × ':'')+'(r₀/r)²。绿色中心满足 Q = T，当前 T 为 '+state.target.toFixed(2)+' 倍。调高目标值后，光带会向恒星靠近。</p>'+
+      '<p>把'+reference+'取作参考半径 r₀，约定该处未加权光量为 1。示意光量 Q = '+(research?'C × ':'')+'(r₀/r)²。金色虚线满足 Q = T，当前 T 为 '+state.target.toFixed(2)+' 倍。调高目标值后，光带会向恒星靠近。</p>'+
       '<p>各系统单独选取参考轨道，无法用光带宽度比较绝对辐照。图中未引入实测光补偿点、光饱和与抑制阈值、大气或气候，颜色只描述假设情景。</p>'+
       (research?'<button class="researchLink" id="researchProfiles">查看吸收谱与相容度 '+icon('wave')+'</button>':''));
     if (research) $('researchProfiles').onclick=showProfiles;
@@ -709,6 +765,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   $('learn').onclick=explain;
   $('openData').onclick=$('understand').onclick=()=>getIndex()===undefined ? explain() : showProfiles();
   function provenance(host) {
+    if(host.voyage)return VUI.sources(host,link);
     const extra=host.paper?link(host.paper,'原论文'):link(host.periodSource,'恒星公转周期表');
     return '<p>'+host.note+' '+link(host.source,host.citation)+' · '+extra+'</p>'+(host.binary?binaryInfo:'');
   }
@@ -721,13 +778,14 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     '<h3>主带与海王星外天体</h3><p>主带粒子取 2.1–3.3 AU，'+link('https://science.nasa.gov/solar-system/kuiper-belt/facts/','柯伊伯带主体')+'取 30–50 AU。两条带的点数、厚度和分布为视觉示意。虚线表示有独立轨道资料的小天体。阋神星属于离散盘。</p>'+
     '<p>冥王星采用 Standish 与 Williams 表 8.10.2 的 J2000 根数，其余五颗采用 van Buitenen 转录的小行星中心资料（历元 JD 2461200.5）。按各自历元和表列周期推进固定轨道。</p>'+
     solar.minors.map(p=>'<p>'+p.name+' · '+link(p.refs[0],'轨道')+' · '+link(p.refs[1],'半径')+'</p>').join('');
-  const simNote='<p>太阳系采用 JPL 表 1 的 J2000 轨道根数，按恒星公转周期推进固定的开普勒椭圆，起点在 J2000.0 之后 2,000 天。地球位置用地月质心。省略长期变化与摄动，画面仅供演示。系外行星采用共面圆轨道及示意初相位。</p>'+
-    '<p>单击轨道天体或底栏缩略图即可锁定，双击进入特写。再次单击已锁定的目标可解除锁定。拖动旋转，松开后短暂滑行，按下可停止。滚轮向上逐步放大轨道，至近端进入锁定天体的特写。反向滚动可中途折返，继续向下可进入近邻星空。在近邻星空向上滚动可回到当前恒星系。</p>';
+  const simNote='<p>太阳系采用 JPL 表 1 的 J2000 轨道根数，按恒星公转周期推进固定的开普勒椭圆，起点在 J2000.0 之后 2,000 天。地球位置用地月质心。省略长期变化与摄动，画面仅供演示。系外行星采用共面示意方向和初相位，偏心率取目录同解中心值。比邻星采用文献圆轨道拟合，TRAPPIST-1 以示意圆轨道绘制，偏心率未采用。</p>'+
+    '<p>单击轨道天体或底栏缩略图即可锁定，双击进入特写。再次单击已锁定的目标可解除锁定。拖动旋转，松开后短暂滑行，按下可停止。滚轮向上逐步放大轨道，至近端进入锁定天体的特写。反向滚动可中途折返，继续向下可进入近邻星空。在近邻星图朝太阳继续放大会进入日心环视。缩小返回星图。进入恒星系轨道请点相应按钮。</p>';
   const directionNote='<h3>邻星方向</h3><p>将恒星系缩到约 0.5×，点星名可进入相应系统。蓝白星点按目录方向定位，单箭头指向可用画面外的恒星，双箭头表示镜头后方。距离从当前恒星算起，单位为秒差距（pc）。半人马座 α A/B 共用 A 的方向标记，进入后可切换分量。</p>'+
-    '<p>方向按各星目录历元的坐标估算，未校正自行。太阳系采用 J2000 平黄道坐标。其他恒星系沿用同一背景坐标，轨道面的朝向为展示假设。银河和未标名的星点仅作背景。</p>';
+    '<p>方向按各星目录历元的坐标估算，未校正自行。太阳系采用 J2000 平黄道坐标。其他恒星系沿用同一背景坐标，轨道面的朝向为展示假设。银河和远景星尘为背景示意。近邻星图中的彩色星点即使没有名称标签，也可以点选查阅目录。</p>';
   function mapHelp() {
     modal(state.map?'三维近邻星空':'轨道与比例',
-      (state.map?mapNote:(currentHost().binary?'':simNote)+provenance(currentHost()))+
+      window.AtlasReading.purpose('space')+
+      (state.map?mapNote+state.near.method():(currentHost().binary?'':simNote)+provenance(currentHost()))+
       '<h3>距离比例</h3><p>邻域的压缩距离按 asinh(d / 0.5 pc) 显示。舒展视图按星心距离的幂次压缩，线性距离和真实比例保留行星绕恒星的轨道几何。透视会影响屏幕上的间距。各系统单独取景。</p>'+sizeSources+
       (!state.map && !state.parent && !state.aligned?directionNote:'')+
       (!state.map && state.host==='sun'?solarNotes:''));
@@ -735,13 +793,13 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   $('mapHelp').onclick=mapHelp;
   $('stripInfo').onclick=mapHelp;
   function sources() {
-    const rows=Object.values(hosts).map(host=>'<details><summary>'+host.name+' · '+host.planets.length+' 颗</summary>'+provenance(host)+'</details>');
-    modal('星图数据来源 · v0.7.3 预览','<h3>恒星和行星</h3><p>2026-12-15 核对 NASA 系外行星档案和 JPL 行星参数。行星计数仅含已确认行星，矮行星、小行星和卫星另列。轨道表显示文献中心值，误差与备选解见原始资料。</p>'+rows.join('')+
-      '<p>太阳邻域采用 '+link(censusUrl,'Reylé 等（2021）表 A.1')+' 的天球坐标和视差。TRAPPIST-1 位于 10 pc 外，采用 NASA 档案坐标及 '+link('https://academic.oup.com/view-large/403121406','距离表')+' 的 12.43 pc。</p>'+
+    const rows=featured.map(k=>hosts[k]).map(host=>'<details><summary>'+host.name+' · '+host.planets.length+' 颗</summary>'+provenance(host)+'</details>');
+    modal('星图数据来源 · v0.8.6','<p class="publicRefs"><a href="credits.html" target="_blank" rel="noopener noreferrer">数据、署名与非商业使用说明</a></p>'+(currentHost().voyage&&!state.map?VUI.sources(currentHost(),link):'')+'<h3>原有恒星和行星</h3><p>2026-12-15 核对 NASA 系外行星档案和 JPL 行星参数。行星计数仅含已确认行星，矮行星、小行星和卫星另列。轨道表显示文献中心值，误差与备选解见原始资料。</p>'+rows.join('')+
+      state.near.method()+'<p>既有六个近邻场景沿用 '+link(censusUrl,'Reylé 等（2021）表 A.1')+' 的天球坐标和视差。TRAPPIST-1 位于 10 pc 外，采用 NASA 档案坐标及 '+link('https://academic.oup.com/view-large/403121406','距离表')+' 的 12.43 pc。</p>'+
       '<h3>光子谱与整细胞吸收谱</h3>'+spectrumSources()+
-      '<p>太阳、比邻星、TRAPPIST-1 的示意光带使用 5 条吸收谱对应的 15 个历史相容度。巴纳德星、GJ 411 和波江座 ε 仅演示随距离变化的光量。</p>'+
+      '<p>太阳、比邻星、TRAPPIST-1 的光量示意带使用 5 条吸收谱对应的 15 个历史相容度。巴纳德星、GJ 411 和波江座 ε 的教学目标线仅演示距离效应。绝对光谱、轨道 PFD 与 气候参考带（ExoColumn / K14）另在「研究」中给出。</p>'+
       '<h3>示意与尺度</h3>'+simNote+mapNote+directionNote+sizeSources+solarNotes+
-      '<h3>图像与模型</h3><p>太阳系行星球面采用 NASA Visualization Technology Applications and Development（VTAD）模型，火星署名 NASA/JPL-Caltech。几何贴图投影到经纬网格后由本图重建光照，自转方向与展示姿态仅供示意。土星环为程序绘制。</p>'+
+      '<h3>图像与模型</h3><p>太阳系行星球面采用 NASA Visualization Technology Applications and Development（VTAD）模型，火星和火卫一、火卫二署名 NASA/JPL-Caltech。几何贴图投影到经纬网格后由本图重建光照，自转方向与展示姿态仅供示意。土星环为程序绘制。</p>'+
       '<p>'+hosts.sun.planets.map(body=>link(window.atlasAssets[body.id].page,body.name)).join(' · ')+'</p>'+
       '<h3>太阳色球 · Hα 656.28 nm</h3>'+sunSources+
       '<p>月球采用 '+link(window.atlasAssets.moon.page,"NASA’s Scientific Visualization Studio · CGI Moon Kit")+' 的 LRO 拼图。火卫一、二由 NASA/JPL-Caltech 提供。以下天体采用 NASA 发布的模型底图，近似为球面。'+
@@ -753,11 +811,13 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     const inMap=state.map;
     $('universe').classList.toggle('starMap',inMap);
     $('universe').classList.toggle('noClock',inMap);
-    $('mapList').hidden=!inMap;
+    $('universe').classList.toggle('voyageOrbit',!!host.voyage&&!inMap);
+    if(!inMap)$('mapList').hidden=true;
+    state.near.travel.sync();
     $('mapClock').hidden=!inMap && !state.aligned;
     $('simulation').hidden=inMap;
-    $('stripInfo').querySelector('span').textContent=host.binary?'双星轨道示意':state.host==='sun'?'JPL 椭圆轨道':'圆轨道示意';
-    $('infoCard').hidden=inMap||Boolean(host.anchor);
+    $('stripInfo').querySelector('span').textContent=host.voyage?'目录轨道示意':host.binary?'双星轨道示意':state.host==='sun'?'JPL 椭圆轨道':state.host==='trappist1'?'圆轨道示意':state.host==='proxima'?'圆轨道拟合':'椭圆轨道示意';
+    $('infoCard').hidden=inMap||Boolean(host.anchor)||!!host.voyage;
     $('bioPanel').hidden=inMap||!host.anchor||state.aligned;
     $('align').hidden=inMap || !!host.binary || !!state.parent || state.range!=='planets';
     $('align').textContent=state.aligned?'返回轨道':'一字排开';
@@ -773,20 +833,21 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     if (!inMap && host.anchor) syncBiology();
     $('systemName').textContent=inMap?'太阳邻域':host.name;
     $('backMap').querySelector('span').textContent=inMap?'返回 '+host.name:'近邻星空';
-    $('factsLine').textContent=inMap?'8 个恒星分量  ·  含 10 pc 外参照':
-      host.type+'  ·  '+(host.pc?distance(host):'太阳系')+'  ·  '+host.planets.length+' 颗已确认行星';
+    $('factsLine').textContent=inMap?'10 pc · 另含区外参照':
+      host.type+'  ·  '+(host.pc?distance(host):'太阳系')+'  ·  '+host.planets.length+(host.voyage?' 条轨道示意':' 颗已确认行星');
     if (!inMap && host.pc>10) {
       const external=document.createElement('strong');
       external.textContent='10 pc 外参照';
       $('factsLine').append(external);
     }
-    $('quickHost').hidden=inMap;
+    $('quickHost').hidden=inMap||!!host.voyage;
+    voyage.render();
     for (const b of $('quickHost').children) b.setAttribute('aria-pressed',b.dataset.host===state.host);
     syncLock();
 
     $('scene').setAttribute('aria-label',(inMap?'三维近邻星空':host.name+' 轨道图')+'，拖动或用方向键旋转，滚轮或加减键缩放，按 0 复位');
-    if (inMap) buildHostMenu($('mapList'));
-    else if (!host.anchor) {
+    if (inMap) state.near.show();
+    else if (!host.anchor&&!host.voyage) {
       const binaryText=host.binary?'<p>双星绕质心运动 · '+pair.periodYears+' 年</p>':'';
       $('infoCard').innerHTML='<h2>'+host.category+' · '+host.temp+' K</h2>'+binaryText+'<p>'+host.note+'</p>'+
         '<p>双星光场涉及两个光源，此处展示两颗恒星的运动。</p><div class="row bodyActions"><button id="otherPortrait">恒星特写 '+icon('expand')+'</button><button id="moreOrbits">轨道来源 '+icon('book')+'</button></div>';
@@ -808,25 +869,29 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
   }
   let returnState;
   function enter(id) {
+    if(!Object.hasOwn(hosts,id))return;
+    if(state.inspecting)closePortrait();
     const initialized=Boolean(state.span);
     state.hidden=false;
-    if (state.map && id===state.host) return toggleMap();
+    if (state.map && id===state.host) return toggleMap(false,true);
     if (initialized) {
       hostViews.set(state.host,state.map ? returnState : hostSettings());
       if (state.map) scene.crossfade(false,id);
       else scene.rememberView();
     }
     const settings=hostViews.get(id) || {range:'planets',aligned:false,measured:false,
-      picked:null,linear:defaultLinear(id),physical:false};
+      picked:null,linear:id==='v-c56'||defaultLinear(id),physical:false};
+    if(state.map)state.near.leave();
     Object.assign(state,settings,{host:id,map:false,parent:null});
-    setRate({sun:fields[state.range].rate,proxima:.5,trappist1:.2,barnard:.2,epsilon:100,gj411:1,alphaA:1000,alphaB:1000}[id]);
+    setRate(hosts[id].voyage?V.rate(hosts[id]):{sun:fields[state.range].rate,proxima:.5,trappist1:.2,barnard:.2,epsilon:100,gj411:1,alphaA:1000,alphaB:1000}[id]);
     if (!initialized) play(false);
     buildStrip();
     renderView();
     if (initialized && !returnState) scene.fade();
     returnState=null;
   }
-  function toggleMap(fromZoom=false) {
+  function toggleMap(fromZoom=false,explicitOrbit=false) {
+    if(state.map&&scene.atSun()&&!explicitOrbit){scene.backToChart();return;}
     if (state.inspecting) closePortrait();
     if (state.parent) {
       leaveMoons(fromZoom);
@@ -835,6 +900,7 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     if ($('universe').classList.contains('minimal')) $('clearSky').click();
     scene.crossfade(!state.map,state.host,fromZoom);
     if (state.map) {
+      state.near.leave();
       Object.assign(state,returnState,{map:false});
       returnState=null;
     } else {
@@ -845,9 +911,65 @@ window.createAtlas = function createAtlas({stars,modal,link,censusUrl}) {
     renderView();
   }
   $('backMap').onclick=()=>toggleMap();
+  // Expose only explicit changes, never camera or per-frame state.
+  function studyContext() {
+    const body = state.map ? null : lockedPlanet() || state.parent;
+    const orbitId = body?.moon ? body.parentId : body?.id;
+    const planet = currentHost().planets.find(p=>p.id===orbitId);
+    return {voyage:!state.map&&currentHost().voyage||null,host:state.host,profile:profileId(),targetQ:state.target,near:state.near.summary(),
+      targetAu:currentHost().anchor?currentHost().anchor*Math.sqrt((getIndex()??1)/state.target):null,portrait:state.inspecting,local:!!state.parent,aligned:state.aligned,organism:state.organism,inMap:state.map,
+      bandActive:state.band && !!currentHost().anchor && !state.map && !state.aligned && !state.parent && !state.inspecting,
+      object:body?.id || null,objectName:body?.name || null,moon:Boolean(body?.moon),
+      planet:planet?.id || null};
+  }
+  function setStudyProfile(id) {
+    const row=profileRows.find(item=>item.id===id);
+    if (!row || profileId()===id) return;
+    state.organism=row.org;
+    organism().condition=row.condition;
+    syncBiology();
+  }
+  function setStudyHost(id) {
+    if (!Object.hasOwn(hosts,id)) return;
+    if (state.inspecting) closePortrait();
+    if (state.host!==id || state.map || state.hidden) enter(id);
+  }
+  function locateOrbit(host,id) {
+    if (!hosts[host]?.planets.some(planet=>planet.id===id)) return;
+    setStudyHost(host);
+    if (state.parent) leaveMoons();
+    if (state.aligned) $('align').click();
+    if (host==='sun' && !currentHost().planets.some(p=>p.id===id && state.bodies.includes(p))) {
+      setRange('planets');
+    }
+    if (state.picked!==id) selectBody(id);
+    else syncLock();
+    scene.schedule();
+  }
+  function setClimate(enabled,ray=true) {
+    state.water=Boolean(enabled);
+    state.waterRay=Boolean(ray);
+    if(currentHost().voyage && !state.map)voyage.render();
+    const available=state.water && !currentHost().voyage && !currentHost().binary && !!window.AtlasClimate.zone(state.host).inner;
+    $('bioPanel').classList.toggle('waterOn',available);
+    $('waterChip').hidden=!available;
+    $('waterChip').setAttribute('aria-checked',String(available));
+    scene.schedule();
+  }
+  function pointInTime(host,id) {
+    return window.orbitWorld.distanceAt(host,id,state.days);
+  }
   enter(state.host);
   return {
-    current:()=>state.host,enter,toggleMap,sources,
+    setClimate,pointInTime,trackLight:fn=>{state.lightTick=fn;},
+    current:()=>state.host,enter,toggleMap,sources,voyage,
+    resumeCatalogue:()=>{state.hidden=false;scene.schedule();onStudyChange();},
+    resumeVoyage:()=>{state.hidden=false;voyage.render();scene.schedule();onStudyChange();},
+    studyContext,setStudyProfile,setStudyHost,locateOrbit,spectrumSources,setStudyDocked,setOrganism,
+    catalogueAction:()=>state.near.research(),catalogueMethods:()=>state.near.method(),
+    organismNames:Object.entries(organisms).map(([id,org])=>[id,org.code]),
+    names:Object.fromEntries(featured.map(id=>[id,hosts[id]]).map(([id,h])=>[id,{name:h.name,type:h.type,art:h.art,temp:h.temp}])),
+    profileNames:profileRows.map(row=>[row.id,organisms[row.org].code+' · '+conditions[row.condition]]),
     hide:()=>{clearPress();closePortrait();state.hidden=true;play(false);}
   };
 };

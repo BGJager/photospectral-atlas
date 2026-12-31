@@ -46,13 +46,8 @@
   }
 
   window.JPL_ELEMENTS = elements;
-  window.solarOrbit = function solarOrbit(body, days, radial) {
+  window.solarPosition = function solarPosition(body, days) {
     const el = body.elements || elements[body.id];
-    let orbit = cache.get(body.id);
-    if (orbit?.reference !== radial(1) || orbit.edge !== radial(body.a)) {
-      orbit = geometry(el, body.a, radial);
-      cache.set(body.id, orbit);
-    }
     // Advance from the element epoch, or from the illustrative lunar phases at day zero.
     // Secular rates and perturbations are omitted, so times are illustrative.
     const elapsed = body.moon ? days : days + (2451545 - (el.epoch || 2451545));
@@ -63,8 +58,16 @@
       E += correction;
       if (Math.abs(correction) < 1e-12) break;
     }
-    // Sample relative to the current eccentric anomaly. The track then has
-    // an exact vertex at the body even at very high magnification.
-    return {position:orbit.at(E), at:delta=>orbit.at(E+delta)};
+    return {E,au:body.a*(1-el.e*Math.cos(E))};
+  };
+  window.solarOrbit = function solarOrbit(body, days, radial) {
+    const el = body.elements || elements[body.id];
+    let orbit = cache.get(body.id);
+    if (orbit?.reference !== radial(1) || orbit.edge !== radial(body.a)) {
+      orbit = geometry(el, body.a, radial);
+      cache.set(body.id, orbit);
+    }
+    const {E,au}=window.solarPosition(body,days);
+    return {position:orbit.at(E), at:delta=>orbit.at(E+delta),au};
   };
 })();

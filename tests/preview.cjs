@@ -139,6 +139,7 @@ async function run() {
     await click('#backMap');
     await snap('starmap');
     assert.equal(await visible(guides),false);
+    await click('#ncFinder');
     await click('#mapList [data-host="trappist1"]');
     await page.waitForTimeout(450);
     await snap('trappist');
@@ -158,6 +159,7 @@ async function run() {
     await click('#clearSky');
     await zoomOut(2);
     await snap('phone-map');
+    assert.ok(await visible('#ncFinder'));await click('#ncFinder');
     assert.ok(await visible('#mapList'));
     await page.emulateMedia({reducedMotion:'no-preference'});
     await page.setViewportSize({width:1280,height:768});

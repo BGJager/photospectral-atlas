@@ -3,7 +3,7 @@
 // display radii and a field-dependent cap keep the inner orbits reachable.
 window.atlasMotion = (() => {
   function zoomLimit(state,scale) {
-    if (state.map) return 2.6;
+    if (state.map) return 4;
     if (state.aligned || state.host==='alphaA' || state.host==='alphaB') return 3.35;
     const selected=state.sceneBodies.find(body=>body.id===state.picked);
     const radius=selected ? scale.bodyRadius(selected) : scale.central;

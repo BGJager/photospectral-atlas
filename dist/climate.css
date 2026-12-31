@@ -1,0 +1,41 @@
+/* Only one reference envelope at a time. Availability is also given in words. */
+#hzModels{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#06101c;border:1px solid #9ac3e13d;border-radius:10px;padding:3px;margin:3px 0 12px}
+#hzModels button,#hzSevenList button{display:flex;align-items:center;justify-content:center;min-width:0;min-height:33px;border-radius:6px;font-size:13px;color:#c2d4e7;transition:background .15s,color .15s}
+#hzModels button[aria-pressed=true]{background:#b8defc;color:#0f2234;font-weight:600}
+#hzModels button:not([aria-pressed=true]):hover,#hzSevenList button:not([aria-pressed=true]):hover{background:#91c0ed1f;color:white}
+#hzModels button:focus-visible,#hzSevenList button:focus-visible,#pbClimate:focus-visible{outline:2px solid #ffe1a9;outline-offset:2px}
+#hzOutcome{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:baseline;justify-content:space-between;margin:7px 0 8px;line-height:1.6;font-size:13px}
+#hzAtA{color:#e0eaf4;font-weight:500}
+#hzStellarFlux{font:12px var(--mono);color:#b9ccdd}
+#hzSevenList{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#hzSevenList button{position:relative;font:15px var(--mono);background:#b4c4d510;border:1px solid #839bbf31;color:#c4d4e3;min-height:34px}
+#hzSevenList button[data-zone=IN_BAND]{color:#bce3ff;background:#4485af29;border-color:#6297bf78}
+#hzSevenList button[data-zone=IN_BAND]:after{content:'';position:absolute;bottom:4px;left:26%;right:26%;height:2px;border-radius:2px;background:currentColor}
+#hzSevenList button[aria-pressed=true]{color:#102334;background:#a9d7fc;border-color:#cdeaff;font-weight:600}
+#hzSevenList button:not([data-zone=IN_BAND])[aria-pressed=true]{background:#edddbf;border-color:#ffdea7}
+#hzSevenNote{margin:7px 0 8px;color:#acd9fa;font-size:12px;line-height:1.55}
+#studyPanel #hzFraction{font-size:16px}
+#hzLabels{font-variant-numeric:tabular-nums;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 9px;font-size:12px}
+#hzDetails,#hzCSV,#literatureCard{display:inline-flex;margin:5px 12px 0 0;color:var(--ice);font-size:12.5px;min-height:32px}
+#hzCSV:hover{color:#fff}
+#waterChip #waterLabel{font:inherit;line-height:1.35}
+#bioPanel.compactBand.waterOn #teachKey{margin-left:129px}
+#pbClimateRow{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;padding-top:7px;font-size:13px;color:#c7dceb}
+#pbClimate{padding:6px 13px;min-height:34px;min-width:145px;background:#102239;border:1px solid #83bbda70;border-radius:7px;color:#bae0fb;font-size:13px}
+#pbShiftWarning{font-size:13px;line-height:1.6;max-width:none;margin-block:10px 4px}
+.modelReference{color:#b9cbde;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #a9c6e126;padding:10px 0;font-size:14px;line-height:1.6;gap:4px 15px}
+.modelReference.current{color:#acdbff}
+.modelReference strong{font-weight:500}
+.modelReference span{font-variant-numeric:tabular-nums}
+#hzSeven[hidden],#hzOutcome[hidden],#pbClimateRow[hidden],#pbShiftWarning[hidden],#literatureCard[hidden]{display:none!important}
+@media(max-width:620px){
+  #hzSevenList{gap:2px}
+  #hzModels button,#hzSevenList button,#hzDetails,#hzCSV,#literatureCard{min-height:42px}
+  #pbClimate{min-height:40px}
+  #hzDetails,#hzCSV,#literatureCard{margin-right:8px}
+}
+@media(max-width:360px){
+ #hzLabels{font-size:11.5px;gap:2px 4px}
+ #hzSevenList button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){#hzModels button,#hzSevenList button{transition:none}}

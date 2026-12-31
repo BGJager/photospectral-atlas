@@ -1,4 +1,9 @@
 window.atlasAssets = {
+  // Palette only. These are procedural, generic globes. No inferred atmosphere or albedo.
+  "survey-0": {tint:[190,155,136]},"survey-1": {tint:[135,161,173]},
+  "survey-2": {tint:[199,184,158]},"survey-3": {tint:[155,146,145]},
+  "survey-4": {tint:[182,149,114]},"survey-5": {tint:[169,174,175]},
+  "survey-6": {tint:[165,137,128]},"survey-7": {tint:[148,153,162]},
   "mercury": {
     "page": "https://science.nasa.gov/resource/mercury-3d-model/",
     "file": "mercury.webp"

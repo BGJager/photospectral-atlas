@@ -1,0 +1,212 @@
+/* The research drawer and the enlarged figure share a single live instrument. */
+#studyPanel .rsTop {gap:8px}
+#studyPanel .rsTop>span {font:11px var(--mono);letter-spacing:.01em;color:#aebfd0}
+.lfRoute {display:flex;align-items:stretch;align-self:stretch;gap:16px}
+.lfRoute button {position:relative;gap:5px;font-size:15px;letter-spacing:.025em;color:#b0c0cd}
+.lfRoute button:first-child[aria-pressed=true] {color:var(--accent)}
+.lfRoute button[aria-pressed=true]::after {
+  content:"";position:absolute;bottom:0;left:0;right:0;height:2px;border-radius:2px;background:currentColor
+}
+.lfRoute svg {width:17px;height:17px;stroke-width:1.6}
+#studyPanel.leafOpen .rsBands {margin-top:14px}
+#studyPanel.leafOpen .rsBands button[aria-pressed=true],#leafStageBands button[aria-pressed=true] {background:#b1e8cc;color:#112720}
+.lfRoute button:hover,#studyLeafTab[aria-pressed=true],.leafOpen #studyAbout {color:#a0e7c4}
+#leafBench {
+  --leaf:#a2e6c0;--frost:#c5d6df;--dim:#a7b9c9;--rule:#94b6ca32;
+  font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;min-width:0;
+}
+#leafBench button {line-height:1.4}
+#leafBench select,#leafBench input {font:inherit;accent-color:var(--leaf);color:var(--light)}
+#lfRibbon,#lfChartWrap,#lfFoot {min-width:0}
+#lfPosition,.lfIdentity,#lfCompare,.lfLinks,.lfReadbar,.lfStageTop,#lfGroupLine {
+  display:flex;align-items:center;justify-content:space-between;gap:9px;
+}
+#lfPosition {margin:8px 0 6px;color:var(--dim);font-size:12px;min-height:30px}
+#lfContext {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#leafExpand {color:var(--leaf);gap:5px;min-height:31px;padding-left:10px}
+#leafExpand svg,.lfLinks svg {width:15px;height:15px;stroke-width:1.6}
+.lfSpecies {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.lfSpecies button {
+  min-width:0;flex-direction:column;gap:4px;min-height:74px;font-size:13px;border:1px solid var(--rule);
+  border-radius:10px;background:#7ca6c209;color:#bbcdd7;
+}
+.lfSpecies .lfGlyph {
+  width:39px;height:36px;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.35;
+}
+.lfGlyph path:first-child {fill:currentColor;fill-opacity:.095}
+.lfSpecies button:hover,.lfSpecies button[aria-pressed=true] {
+  color:var(--leaf);border-color:#91dcb87c;background:linear-gradient(164deg,#83dfae20,#83dfae08);
+}
+.lfSpecies button[aria-pressed=true] .lfGlyph {filter:drop-shadow(0 0 8px #79dbb238)}
+.lfIdentity {margin:13px 0 15px}
+.lfIdentity>div {min-width:0}
+#lfTaxon {font:italic 17px Georgia,"Times New Roman",serif;color:#f1f6f5}
+#lfDate {display:block;font-size:11.5px;margin-top:4px;color:var(--dim)}
+.lfDrop {position:relative;display:flex;align-items:center;justify-content:center}
+#leafBench .lfDrop select {
+  appearance:none;min-height:35px;border:1px solid var(--rule);border-radius:7px;
+  padding:5px 25px 5px 10px;font-size:13px;color:#e1f2ea;
+  max-width:100%;background:#0d1924;
+}
+#leafBench .lfIdentity select {font:14px var(--mono)}
+.lfDrop svg {width:14px;height:14px;position:absolute;right:7px;fill:none;stroke:var(--dim);stroke-width:1.6;pointer-events:none}
+.lfModes,.lfMetrics {display:flex;align-items:stretch}
+.lfModes {border-bottom:1px solid var(--rule);gap:17px}
+.lfModes button {min-height:34px;font-size:13px;color:var(--dim);border-bottom:2px solid transparent}
+.lfModes button[aria-pressed=true] {color:var(--leaf);border-color:var(--leaf)}
+#lfCompare,#lfGroupLine {color:var(--dim);margin:10px 0 1px;flex-wrap:wrap;font-size:12px}
+#lfCompare .lfDrop {margin-left:auto}
+#lfGroupLine #lfGroup {font-size:12px;margin:0;line-height:1.45}
+#lfFilter,#lfEligible {display:flex;align-items:center;gap:6px;cursor:pointer;min-height:25px}
+#lfGroupLine input {margin:0;width:15px;height:15px}
+#lfGroupLine {gap:3px}
+#lfGroupLine p {width:100%}
+.lfMetrics {gap:6px;margin:14px 0 1px}
+.lfMetrics button {
+  display:flex;min-height:32px;border-radius:6px;flex:1;min-width:0;gap:5px;font-size:12px;
+  border:1px solid var(--rule);color:var(--dim)
+}
+.lfMetrics button[aria-pressed=true] {
+  border-color:color-mix(in srgb,var(--tone) 50%,transparent);
+  color:var(--tone);background:color-mix(in srgb,var(--tone) 8%,transparent)
+}
+.lfMetrics button:not(:disabled):hover,.lfModes button:not(:disabled):hover,.lfLinks button:hover,#leafExpand:hover {color:white}
+#leafBench button:disabled {color:#8797a9;border-color:#92a5b520;cursor:not-allowed}
+#lfPlot {position:relative;width:100%;height:clamp(173px,24vh,255px);margin-top:7px;user-select:none}
+#leafCanvas {position:absolute;inset:0;width:100%;height:100%}
+#lfLine {position:absolute;pointer-events:none;width:1px;background:#deeeee80}
+#lfLine i {
+  position:absolute;width:7px;height:7px;background:#0c1825;border:2px solid var(--lc);
+  transform:translate(-43%,-50%);box-shadow:0 0 8px #040d14;border-radius:100%;
+}
+#leafProbe {position:absolute;cursor:crosshair;margin:0;opacity:0;touch-action:pan-y;min-width:0;appearance:none;padding:0;border:0}
+#leafProbe::-webkit-slider-thumb {appearance:none;width:1px;height:30px}
+#leafProbe::-moz-range-thumb {width:1px;height:30px;border:0}
+#lfPlot:has(:focus-visible){outline:1px solid var(--leaf);outline-offset:2px;border-radius:7px}
+.lfReadbar {min-height:49px;gap:6px;border-bottom:1px solid var(--rule);padding:0 0 7px}
+#lfCursor {
+  display:inline-flex;align-items:center;gap:4px;border:1px solid var(--rule);
+  font-size:11px;color:var(--dim);padding:6px 6px 6px 2px;border-radius:6px;
+}
+#lfCursor:focus-within {outline:1px solid var(--leaf)}
+#leafBench #leafNm {font:15px var(--mono);text-align:right;appearance:textfield;background:none;border:none;padding:0;width:42px;outline:none}
+#leafNm::-webkit-inner-spin-button,#leafNm::-webkit-outer-spin-button {appearance:none;margin:0}
+#lfReading {display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:1;flex-wrap:wrap}
+.lfValue {display:flex;gap:2px;flex-direction:column;text-align:right;color:var(--lc)}
+.lfValue small {font:11px var(--mono);display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.lfValue b {font:14px var(--mono);letter-spacing:-.02em}
+.lfValue small:before {content:"";width:12px;border-top:2px solid}
+.lfValue.dash small:before {border-top-style:dashed}
+.lfValue.range small:before {border:0;background:#a9e8c553;height:6px}
+.lfValue.range b {font-size:12px}
+#lfScale,#lfSampleNotes,#lfCaution,#leafBench #lfMeaning {font-size:12px;line-height:1.6;margin-top:8px;color:var(--dim)}
+#lfScale {display:flex;justify-content:space-between;align-items:center}
+#lfCaution {color:#f4c28c;padding-left:9px;border-left:2px solid #efae69cc}
+.lfLinks {margin-top:11px;gap:13px}
+.lfLinks button {color:var(--leaf);font-size:13px;gap:6px;min-height:34px}
+#leafBench #lfMeaning {margin:4px 0 9px;font-size:11.5px;color:#a2b4c6}
+
+#leafStage {
+  width:min(1160px,95vw);max-width:96vw;max-height:94dvh;margin:auto;overscroll-behavior:contain;
+  background:linear-gradient(135deg,#122333 0%,#0a1520 40%,#08101a);border-color:#7c9eac68;
+  scrollbar-width:thin;scrollbar-color:#8395ac55 transparent;
+}
+#leafStage:focus {outline:none}
+.lfStageTop {padding:15px 25px 15px 31px;position:sticky;top:0;z-index:2;background:#0e1b29fa;border-bottom:1px solid var(--hairline)}
+.lfStageTop h2 {font-size:19px;letter-spacing:.075em;font-weight:500;margin-right:auto}
+#leafStageBands {min-width:350px;width:38%;margin-right:12px}
+#leafShrink {width:35px;height:35px;color:#bbd5dc}
+#leafShrink svg {width:19px;height:19px}
+#leafStage #leafExpand {display:none}
+#leafWide {padding:20px 32px 24px}
+#leafWide #leafBench {display:grid;grid-template-columns:300px minmax(0,1fr);grid-template-rows:min-content 1fr;gap:0 35px}
+#leafWide #lfPosition {margin-top:0}
+#leafWide #lfChartWrap {grid-column:2;grid-row:1/3;padding:8px 0 0}
+#leafWide .lfMetrics {margin-top:0;max-width:460px}
+#leafWide .lfMetrics button {font-size:14px;min-height:36px}
+#leafWide #lfPlot {height:clamp(280px,48dvh,520px);margin-top:15px}
+#leafWide #lfReading {gap:28px}
+#leafWide .lfValue b {font-size:18px}
+#leafWide .lfValue small {font-size:13px}
+#leafWide #lfScale {font-size:13px}
+#leafWide #lfFoot {padding-top:8px}
+#leafWide #lfTaxon {font-size:18px}
+#leafWide .lfValue.range b {font-size:14px}
+@media(max-width:850px){
+  #leafWide {padding:14px 19px}
+  #leafWide #leafBench {display:block}
+  #leafWide #lfRibbon {margin-bottom:15px}
+  #leafWide #lfPlot {height:clamp(210px,35dvh,333px);margin-top:8px}
+  #leafWide .lfIdentity {margin:8px 0}
+  #leafWide #lfPosition {min-height:22px}
+  #leafWide #lfChartWrap {padding-top:0}
+  #leafWide #lfRibbon {margin-bottom:9px}
+  #leafWide #lfFoot {padding-top:0}
+  #leafWide .lfLinks {margin-top:6px}
+  #leafWide .lfMetrics {max-width:100%}
+  #leafWide #lfReading {gap:12px}
+  .lfStageTop {padding:11px 13px}
+  .lfStageTop h2 {font-size:16px}
+  #leafStageBands {min-width:280px}
+}
+@media(max-width:540px){
+  #leafStage {max-height:98dvh;width:100vw;max-width:100vw;border-radius:13px}
+  #leafWide .lfSpecies button {min-height:54px;gap:0}
+  #leafWide .lfSpecies .lfGlyph {height:27px}
+  #leafWide #lfPlot {height:clamp(200px,32dvh,305px)}
+  #leafWide .lfIdentity {margin:7px 0}
+  #leafWide #lfGroupLine {margin-top:6px}
+  .lfStageTop h2 {display:none}
+  #leafStageBands {flex:1;min-width:0;margin:0}
+  #leafStageBands button {font-size:11px}
+  .lfStageTop {gap:5px;padding:8px 11px}
+  #leafWide .lfValue b {font-size:14px}
+  #leafWide .lfMetrics button {font-size:12px}
+  #leafWide {padding:12px 15px}
+}
+@media(max-height:790px){
+  #leafDock #lfPosition {margin-top:3px;margin-bottom:2px}
+  #leafDock .lfIdentity {margin:8px 0}
+  #leafDock .lfSpecies button {min-height:62px;gap:0}
+  #leafDock .lfSpecies .lfGlyph {height:31px}
+  #leafDock .lfMetrics {margin-top:10px}
+  #leafDock #lfPlot {height:clamp(150px,22vh,182px);margin-top:4px}
+  #leafDock .lfLinks {margin-top:5px}
+  #leafDock #lfSampleNotes,#leafDock #lfCaution,#leafDock #lfScale {margin-top:5px}
+}
+@media(max-width:380px){
+  #studyPanel .rsTop {gap:4px}
+  .lfRoute {gap:12px}
+  .lfRoute button {font-size:14px}
+  #lfReading {gap:8px}
+  #lfTaxon {font-size:16px}
+  .lfValue b {font-size:13px}
+  .lfValue.range b {font-size:11px}
+}
+@media(max-width:335px){
+  #studyPanel .rsTop>span {display:none}
+  .lfRoute {margin-right:auto}
+  #lfReading {gap:6px}
+  #leafWide #lfReading {gap:6px}
+  #leafWide .lfValue b {font-size:12px}
+  .lfValue b {font-size:12px}
+  .lfDrop svg {right:4px}
+  #leafBench .lfDrop select {padding:4px 18px 4px 6px}
+}
+@media(max-height:510px) and (min-width:675px){
+  #leafWide #leafBench {display:grid;grid-template-columns:245px minmax(0,1fr);gap:0 22px}
+  #leafWide {padding:12px 18px}
+  #leafWide #lfPlot {height:185px;margin-top:5px}
+  #leafWide #lfReading {gap:8px}
+  #leafWide .lfValue b {font-size:13px}
+  #leafWide #lfPosition {display:none}
+  #leafWide #lfTaxon {font-size:14px}
+  #leafWide #lfDate {font-size:10.5px}
+  #leafWide .lfDrop select {padding-left:5px;font-size:12px}
+  #leafWide .lfSpecies button {min-height:56px;gap:0;font-size:12px}
+  #leafWide .lfSpecies .lfGlyph {height:26px}
+  #leafWide .lfIdentity {margin:6px 0}
+  #leafWide .lfModes {gap:12px}
+  #leafWide #lfFoot {grid-column:1/-1;grid-row:3}
+  .lfStageTop {padding:5px 15px}
+}

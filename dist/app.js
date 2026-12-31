@@ -41,11 +41,67 @@
   let current = 'sun';
   // Comparing does not select a new host for the orbit camera.
   let orbitHost=current;
+  let voyageReturn=false;
+  let mapReturnHost=null;
   let comparing = false;
   const views = {single:'line', comparison:'line'};
   const activeView = ()=> comparing?'comparison':'single';
   let zoom = 1;
   const selected = new Set(Object.keys(stars));
+  const L=window.OrbitLight;
+  const allStars={...stars,
+    barnard:{id:'barnard',name:'巴纳德星',latin:"Barnard’s Star",art:'barnard',type:'M3.5',temp:3195,distance:'5.96',unit:'光年',tag:'红矮星 · 近邻参照',heat:'255,90,48'},
+    gj411:{id:'gj411',name:'GJ 411',latin:'Lalande 21185',art:'gj411',type:'M1.5e',temp:3547,distance:'8.30',unit:'光年',tag:'红矮星 · 近邻参照',heat:'255,97,38'},
+    epsilon:{id:'epsilon',name:'波江座 ε',latin:'Epsilon Eridani',art:'k',type:'K2',temp:5062,distance:'10.50',unit:'光年',tag:'橙矮星 · 近邻参照',heat:'255,137,52'}
+  };
+  let study, pendingStudy = false, absolute=false, absolutePlot, lastLegacy='sun';
+  const fluxSet=new Set(['sun','proxima','trappist1'].filter(id=>L.ids.includes(id)));
+  const fluxIds=()=>L.ids.filter(id=>fluxSet.has(id));
+  function updateAbsolute(){
+    if (!absolute || $('spectral').hidden) return;
+    const ids=comparing?fluxIds():[current];
+    absolutePlot.render(ids,comparing);
+    if(comparing)for(const button of $('absLegend').children){
+      const id=button.dataset.absId, selected=fluxSet.has(id);
+      button.setAttribute('aria-pressed',selected);
+      button.disabled=selected&&fluxSet.size===1;
+      const d=absolutePlot.position(id), p=absolutePlot.total(id);
+      button.querySelector('small').textContent=$('absPosition').value==='one'?'1 au':L.track(id).name;
+      button.querySelector('strong').textContent=p==null?'未覆盖':absolutePlot.isPhoton()?'PFD '+L.format(p,4):L.format(p,4)+' W/m²';
+      button.setAttribute('aria-description',p==null?L.missing(id):L.format(p,5)+' '+absolutePlot.totalUnit());
+      button.title=button.disabled?'至少保留一颗恒星':L.stars[id].name+' · '+L.au(d)+' · '+L.stars[id].sp.label;
+    }
+    updateStudy();
+  }
+  function setFamily(on){
+    absolute=on;
+    $('spectral').classList.toggle('absolute',on);
+    $('absolute').hidden=$('absChooser').hidden=$('absLegend').hidden=!on;
+    $('panel').hidden=$('chooser').hidden=$('legend').hidden=on;
+    $('tooltip').hidden=true;
+  }
+  function switchFamily(on,id=current){
+    if(on && !L.ids.includes(id))return;
+    setFamily(on);
+    if(!on && !stars[id]) id=lastLegacy;
+    if(on && comparing){
+      for(const key of Object.keys(stars)) {
+        if(selected.has(key)&&L.ids.includes(key))fluxSet.add(key);
+        else fluxSet.delete(key);
+      }
+      if(!fluxSet.size)fluxSet.add(id);
+    }
+    if(!on && comparing){
+      const common=fluxIds().filter(k=>stars[k]);
+      if(common.length) {selected.clear();common.forEach(k=>selected.add(k));}
+    }
+    if(!comparing)choose(id);else {updateLegend();updateGraph();}
+  }
+  function updateStudy() {
+    if (!study || pendingStudy) return;
+    pendingStudy = true;
+    queueMicrotask(()=>{ pendingStudy=false; study.sync(); });
+  }
 
   function setZoom(value) {
     zoom = Math.min(1.4, Math.max(.6, Math.round(10*value)/10));
@@ -66,12 +122,14 @@
     setZoom(zoom>1?1:1.4);
   };
   function updateGraph() {
+    if(absolute){updateAbsolute();return;}
     const series = comparing ? Object.values(stars).filter(s=>selected.has(s.id)) : [stars[current]];
     window.renderSpectrum(series,comparing,views[activeView()]);
+    updateStudy();
   }
   function updateLegend() {
     const legend = $('legend');
-    if (!comparing) return;
+    if (!comparing || absolute) return;
     function refreshLegend() {
       for (const key of legend.children) {
         const enabled = selected.has(key.dataset.series);
@@ -121,13 +179,19 @@
   function choose(id) {
     orbitHost=id;
     current = id;
-    const star = stars[id];
+    const star = allStars[id];
+    if(!absolute)lastLegacy=id;
+    $('absStar').value=id;
     $('tag').textContent = star.tag;
     $('starName').textContent = star.name;
     $('starName').classList.toggle('wide', id==='trappist1');
     $('latin').textContent = star.latin;
-    $('description').textContent = star.text;
-    $('farValue').textContent = window.farRedShare(star);
+    if(!absolute){
+      $('spectralNote').querySelector('.region').textContent='远红光占比';
+      $('spectralNote').querySelector('.interval').textContent='700–750 nm';
+      $('description').textContent = star.text;
+      $('farValue').textContent = window.farRedShare(star);
+    }
     $('spectype').textContent = star.type;
     $('temperature').innerHTML = star.temp.toLocaleString('en-US')+'<small>K</small>';
     $('distanceValue').innerHTML = star.distance+'<small>'+star.unit+'</small>';
@@ -146,22 +210,42 @@
   }
   function navigate(compare,choice) {
     const fromSpace=!$('universe').hidden;
-    const target=choice || (fromSpace?space.current():orbitHost);
+    const near=fromSpace?space.studyContext().near:null;
+    const remote=fromSpace&&space.studyContext().voyage;
+    const target=choice || (fromSpace?(near&&!compare?near.scene:space.current()):orbitHost);
     // Do not leave an unmodelled host until the visitor has made a choice.
-    if (!compare && !stars[target]) {
-      modal('选择有光谱的恒星','<p>当前恒星只有目录参数和行星记录。请选择有模型光谱的恒星。</p><div id="availableStars"></div>');
+    if(!stars[target] && L.ids.includes(target) && (fromSpace||!compare)) {
+      setFamily(true);
+      if(compare)fluxSet.add(target);
+    }
+    if (!compare && !stars[target] && !L.ids.includes(target)) {
+      modal('选择有光谱的恒星','<p>此分量没有独立标定的可用谱。可选择以下恒星，或在研究栏查看分量参考边界。</p><div id="availableStars"></div>');
+      if(remote)$('availableStars').previousElementSibling.textContent=window.AtlasVoyage.named(space.current()).name+
+        ' 目前未接入可用于光谱页的标定谱。可另选参考恒星，也可以关闭此窗口继续旅行。';
+      if(near)$('availableStars').previousElementSibling.textContent=near.name+
+        (near.scene||near.extra?' 暂无接入光谱页的独立标定谱。':' 当前仅提供目录或参考信息。')+
+        '请选择要查阅光谱的恒星，或关闭此窗口继续查看星图。';
       for (const star of Object.values(stars)) {
         const button = document.createElement('button');
         button.className = 'entry';
         button.textContent = star.name+'　模型 '+star.node+' K';
-        button.onclick = () => { $('details').close(); navigate(false,star.id); };
+        button.onclick = () => { $('details').close(); setFamily(false); navigate(false,star.id); };
         $('availableStars').append(button);
+      }
+      for(const key of L.ids.filter(k=>!stars[k])){
+        const button=document.createElement('button');
+        button.className='entry';
+        button.textContent=allStars[key].name+' · 绝对光谱';
+        button.onclick=()=>{$('details').close();setFamily(true);navigate(false,key)};
+        $('detailBody').append(button);
       }
       return;
     }
     comparing=compare;
     if (fromSpace) {
+      voyageReturn=!!remote;
       orbitHost=target;
+      mapReturnHost=near?target:null;
       space.hide();
       $('universe').hidden = true;
       $('spectral').hidden = false;
@@ -174,7 +258,7 @@
     $('hero').hidden=compare;
     $('comparison').hidden=!compare;
     updateLegend();
-    if (!compare && (fromSpace || target!==current)) choose(target);
+    if (!compare) choose(target);
     else updateGraph();
     window.scrollTo(0,0);
   }
@@ -206,7 +290,14 @@
       button.onclick = ()=>{choose(star.id); $('details').close();};
       $('detailBody').append(button);
     }
-    const rows = others.map(([name,type,distance,temperature,ref,url])=>{
+    for(const id of L.ids.filter(k=>!stars[k])){
+      const obj=allStars[id],b=document.createElement('button');
+      b.className='entry absAvailable';
+      b.textContent=obj.name+'　'+obj.type+' · 绝对光谱';
+      b.onclick=()=>{$('details').close();switchFamily(true,id)};
+      $('detailBody').append(b);
+    }
+    const rows = others.slice(0,2).map(([name,type,distance,temperature,ref,url])=>{
       const source = url ? ref : 'Soubiran 等（2024）勘误版 · '+ref;
       return '<details><summary class="more"><span>'+name+'</span><small>'+type+' · '+distance+
         ' 光年</small></summary><p>文献有效温度 '+temperature+' K</p><p>'+link(url || catalogueUrl,source)+'</p></details>';
@@ -218,13 +309,36 @@
     '<p>移动指针或轻触曲线查看单个分箱。点击可固定读数。键盘聚焦图表后，用方向键逐格移动，按住 Shift 每次移动 10 nm。</p>'+
     '<h3>远红光与光合作用</h3><p>波段占比视图将 400–700 nm 拆为三个等宽区间，并单列 700–750 nm 远红光。色名仅用于标识区间。上方远红光占比按同一模型的 700–750 nm 光子数除以 400–750 nm 光子总数。判断生物利用率还需要吸收或作用光谱。</p>'+
     '<h3>归一化与边界</h3><p>历史模型将能量谱乘以波长，按分箱积分后除以整个展示窗口的光子总数。常数 1/(hc) 在比值中消去。各区间左闭右开，最末区间含右端点。</p>'+
-    '<p>曲线仅表示相对份额。绝对光子通量、行星大气、光合效率和宜居性均超出本图范围。</p>';
-  $('help').onclick = ()=>modal('光谱说明',explanation);
+    '<p>曲线表示相对份额。点「绝对光谱」查看固定距离上的光子或能量谱，点「研究」查看轨道 PFD 和气候参考带。</p>';
+  $('help').onclick = ()=>modal('光谱说明',window.AtlasReading.purpose(comparing?'comparison':'spectra')+explanation);
   $('refs').onclick = ()=>{
     if (!$('universe').hidden) {
       space.sources();
+      const sky=space.studyContext(),near=sky.near;
+      if(sky.voyage)return;
+      if(sky.inMap&&!near?.scene){
+        const entry=document.createElement('div'),title=document.createElement('h3');
+        entry.className='readingEntry';entry.id='currentCatalogueSource';
+        title.textContent=near?'当前选择 · '+near.name:'当前视图 · 太阳邻域';
+        const note=document.createElement('p');
+        note.textContent=near?near.type+' · '+near.scope+'。'+(near.planet?'当前行星 '+near.planet+'。':'')+
+          '位置见目录资料。全站参考星的光谱和轨道数值不适用于当前选择。':
+          '本页按目录历元显示近邻天体。选定分量后可查该对象的可用数据。';
+        const refs=document.createElement('p');
+        refs.innerHTML=link('https://gucds.inaf.it/GCNS/The10pcSample/v2/','近邻目录 · 10 pc v2')+' · '+
+          link('https://doi.org/10.26133/NEA12','行星资料 · NASA PS');
+        entry.append(title,note,refs);
+        $('detailBody').prepend(entry);
+        return;
+      }
+      const host=near?.scene||space.current();
+      const citation='<details open><summary>当前恒星 · '+L.stars[host].name+' · 轨道与标定</summary>'+
+        L.evidence(host,link)+L.climateInfo(host,null,link)+'</details>'+
+        '<details><summary>绝对光谱和水带的计算方法</summary>'+L.methods(link)+'</details>';
+      $('detailBody').insertAdjacentHTML('afterbegin',citation);
       return;
     }
+    if(absolute){absolutePlot.source();return;}
     const sources = Object.values(stars).map(star=>{
       const extra = star.id==='trappist1'?' · '+link('https://academic.oup.com/view-large/403121406','距离与光谱型表 1'):'';
       return '<details><summary>'+star.name+' · '+star.temp+' K　<small>模型 '+star.node+' K</small></summary>'+
@@ -232,10 +346,11 @@
         '<p>模型 log g = '+star.logg+'（cgs），[M/H] = '+star.metallicity+' dex。取 '+link(star.url,star.url.split('/').pop())+' 的 '+star.column+' 列。</p>'+
         '<p>归档 FITS SHA-256<br><code>'+star.sha256+'</code></p></details>';
     });
-    modal('数据来源 · v0.7.3','<h3>恒星与模型</h3><p>主视图标注参考有效温度，曲线使用离散模型温度。恒星图像和背景星场均为艺术示意，尺寸、颜色与位置不按观测比例绘制。</p>'+
+    modal('数据来源 · v0.8.6 · 历史数据 v0.7.3','<p class="publicRefs"><a href="credits.html" target="_blank" rel="noopener noreferrer">数据、署名与非商业使用说明</a></p><h3>恒星与模型</h3><p>主视图标注参考有效温度，曲线使用离散模型温度。恒星图像和背景星场均为艺术示意，尺寸、颜色与位置不按观测比例绘制。</p>'+
       sources.join('')+'<p>太阳采用 G2 V。比邻星与目录中其余五颗近邻星的光谱型、视差来自 '+link(censusUrl,'Reylé 等（2021）')+'，以视差倒数换算距离。</p>'+
       '<h3>光谱数据</h3><p>使用 '+link(modelUrl,'STScI PHOENIX / BT-Settl')+' AGSS2009 合成光谱的 1 nm 分箱。v0.3 为本图使用的数据处理版本。三颗星均取太阳丰度网格，[M/H] 为模型设定。</p>'+
-      '<p>STScI 将 2600 K 归入 cool 源包，2900 和 5800 K 归入 hot 源包。比较 TRAPPIST-1 与另两颗星时，谱形差异可能也受分发版本影响。</p>'+explanation);
+      '<p>STScI 将 2600 K 归入 cool 源包，2900 和 5800 K 归入 hot 源包。比较 TRAPPIST-1 与另两颗星时，谱形差异可能也受分发版本影响。</p>'+explanation+
+      '<h3>研究面板</h3>'+study.methodText());
   };
   if (!document.fullscreenEnabled) $('full').hidden = true;
   $('full').onclick = async ()=>{
@@ -252,8 +367,8 @@
     $('full').title = active?'退出全屏':'进入全屏';
     $('full').setAttribute('aria-label',$('full').title);
   });
-  const space = window.createAtlas({stars, modal, link, censusUrl});
-  $('spaceMode').onclick = ()=>{
+  const space = window.createAtlas({stars, modal, link, censusUrl, onStudyChange:updateStudy});
+  function openSpace(target, planet) {
     const entering = $('universe').hidden;
     $('spectral').hidden = true;
     $('universe').hidden = false;
@@ -262,8 +377,76 @@
     $('explore').setAttribute('aria-pressed', false);
     $('compareMode').setAttribute('aria-pressed', false);
     window.scrollTo(0,0);
-    if (entering) space.enter(orbitHost);
+    if (planet) {
+      orbitHost=target;
+      space.locateOrbit(target,planet);
+    }
+    else if (entering && voyageReturn && space.studyContext().voyage) space.resumeVoyage();
+    else if (entering && mapReturnHost===orbitHost && space.studyContext().near) space.resumeCatalogue();
+    else if (entering) space.enter(orbitHost);
     else space.toggleMap();
+    mapReturnHost=null;voyageReturn=false;
+    updateStudy();
+  }
+  $('spaceMode').onclick = ()=>openSpace();
+  absolutePlot=window.createAbsolute({modal,link,refresh:updateAbsolute,pick:id=>study.focusHost(id)});
+  const absLegend=document.createElement('div');
+  absLegend.id='absLegend';
+  absLegend.setAttribute('role','group');
+  absLegend.setAttribute('aria-label','选择比较的绝对参考谱，至少保留一颗');
+  $('comparison').append(absLegend);
+  for(const id of L.ids){
+    const h=allStars[id],btn=document.createElement('button');
+    $('absStar').add(new Option(h.name+' · '+h.type,id));
+    btn.dataset.absId=id;
+    btn.style.setProperty('--key',L.colors[id]);
+    btn.setAttribute('aria-label',h.name+'绝对光谱');
+    btn.innerHTML='<img alt="" src="art/'+h.art+'.webp"><span><span class="legendTitle"><i aria-hidden="true"></i>'+h.name+'</span><small></small><strong></strong></span>';
+    btn.onclick=()=>{
+      if(fluxSet.has(id)){if(fluxSet.size===1)return;fluxSet.delete(id);}
+      else fluxSet.add(id);
+      updateAbsolute();
+    };
+    btn.onpointerenter=e=>{if(e.pointerType!=='touch')window.absTrace(id)};
+    btn.onfocus=()=>window.absTrace(id);
+    btn.onpointerleave=btn.onblur=()=>window.absTrace(null);
+    absLegend.append(btn);
+  }
+  $('absStar').onchange=e=>choose(e.target.value);
+  $('toAbsolute').onclick=()=>switchFamily(true);
+  $('toHistory').onclick=()=>{
+    const noMatch=comparing?!fluxIds().some(k=>stars[k]):!stars[current];
+    if(!noMatch){switchFamily(false);return;}
+    modal('选择历史参照','<p>当前选择没有归档的相对光谱。可选下列历史模型，绝对谱和轨道资料仍会保留。</p><div id="backToModels"></div>');
+    for(const s of Object.values(stars)){
+      const entry=document.createElement('button');
+      entry.className='entry';
+      entry.textContent=s.name+' · 模型 '+s.node+' K';
+      entry.onclick=()=>{
+        $('details').close();
+        if(comparing){selected.clear();selected.add(s.id);current=s.id;lastLegacy=s.id;orbitHost=s.id;}
+        switchFamily(false,s.id);
+      };
+      $('backToModels').append(entry);
+    }
   };
+  setFamily(false);
+  function openFlux(id){
+    absolutePlot.resetAxis();
+    absolutePlot.focus(id);
+    setFamily(true);
+    if(comparing && !$('spectral').hidden && fluxSet.has(id)){
+      updateAbsolute();
+      study.focusHost(id);
+    } else {
+      navigate(false,id);
+    }
+    $('absolute').scrollIntoView({block:'nearest'});
+  }
+  study=window.createStudy({space,stars,modal,link,choose,openSpace,openFlux,refreshFlux:updateAbsolute,pointSpectrum:id=>absolutePlot.focus(id),context:()=>{
+    const mode=!$('universe').hidden ? 'space' : comparing?'compare':'single';
+    return {mode,current,absolute:mode!=='space'&&absolute,
+      active:absolute && mode!=='space'?fluxIds():Object.keys(stars).filter(id=>selected.has(id)),sky:space.studyContext()};
+  }});
   choose(space.current());
 })();

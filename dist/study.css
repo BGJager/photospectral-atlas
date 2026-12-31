@@ -1,0 +1,288 @@
+/* The navigation and the three v0.7.3 scenes remain intact when research is off. */
+:root { --study-width:clamp(366px,27vw,444px); --rs-blue:#90dbe5; }
+#researchToggle {
+  border:1px solid #9cb9c43d; min-height:33px; padding:3px 11px; border-radius:18px;
+  color:#d4dfdf; font-size:14px; gap:7px; background:#b6e0eb07;
+}
+#researchToggle svg { width:17px; height:17px; }
+#researchToggle i,#studyWater b {
+  width:24px; height:14px; border-radius:10px; display:inline-flex; align-items:center;
+  background:#69748766; padding:2px; position:relative; transition:background .18s;
+}
+#researchToggle i::before,#studyWater b::before {
+  content:""; display:block; border-radius:50%; background:#bcc4ce; width:10px; height:10px;
+  transition:transform .17s;
+}
+#researchToggle[aria-checked=true],#researchToggle:hover {
+  color:var(--sea); border-color:#96eac277; background:#86ccae10;
+}
+#researchToggle[aria-checked=true] i,#studyWater[aria-checked=true] b {background:var(--sea)}
+#researchToggle[aria-checked=true] i::before,#studyWater[aria-checked=true] b::before {
+  transform:translateX(10px); background:#101a1e;
+}
+body.withStudy header { position:sticky; top:0; z-index:22; }
+body.inSpace:has(#universe.minimal) :is(#studyPanel,#studyShade) { display:none; }
+body.studyOverlay { overflow:hidden; }
+#studyShade { position:fixed; inset:calc(var(--head) + 1px) 0 0; z-index:19; background:#0307109c; }
+#studyPanel {
+  position:fixed; z-index:20; top:calc(var(--head) + 1px); bottom:0; right:0;
+  width:var(--study-width); max-width:100%; background:linear-gradient(150deg,#101b27 0%,#0a111b 44%,#080e16 100%);
+  border-left:1px solid #bac9dd36; color:var(--light);
+  display:flex; flex-direction:column; --pad:clamp(17px,1.46vw,28px);
+  font-variant-numeric:tabular-nums; --rs-grey:#abb9c7; line-height:1.5;
+}
+#studyPanel :is(svg,img) { pointer-events:none; }
+#studyPanel :focus-visible {outline-offset:2px}
+.rsTop,.rsLine,.rsHost,.rsLegend,.rsReading,#studyWater {display:flex; align-items:center;gap:9px;}
+.rsTop {
+  min-height:59px; flex-shrink:0; border-bottom:1px solid var(--hairline);
+  padding:0 var(--pad); background:#080e1659;
+}
+.rsTop h2 {font-size:18px; font-weight:500; letter-spacing:.07em}
+.rsTop>span {font-size:11px; color:var(--rs-grey); letter-spacing:.04em; margin-left:auto}
+#studyClose {border-radius:50%; width:34px; height:34px; color:#ced5de; margin-right:-6px}
+#studyClose svg {width:18px; height:18px}
+#studyClose:hover {background:#fff1; color:var(--accent)}
+.rsScroll {
+  flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  scrollbar-color:#8395ac55 transparent;
+  padding:0 var(--pad) max(14px,env(safe-area-inset-bottom));
+}
+.rsLine,.rsReading,#studyWater {justify-content:space-between}
+.rsLine {font-size:14px}
+.rsSubject {margin:16px 0}
+.rsHost {gap:10px}
+#studyDisc {width:59px; height:59px; margin-left:-7px; flex:none; user-select:none}
+.rsHostText {position:relative;min-width:0;flex:1}
+.rsHostName {display:flex; gap:9px; align-items:center}
+.rsHostName strong {font-size:23px; letter-spacing:.02em; font-weight:400; line-height:1.35}
+.rsHostName svg,.rsSelect svg {
+  width:16px; height:16px; fill:none; stroke:var(--muted); stroke-width:1.7;
+  stroke-linecap:round; stroke-linejoin:round;
+}
+#studyHost {position:absolute; inset:0; width:100%; height:100%; opacity:0}
+.rsHostText:focus-within {outline:1px solid var(--sea); outline-offset:3px; border-radius:4px}
+#studyStellar,.rsMeta {display:block;color:var(--rs-grey);font-size:12px;letter-spacing:.015em;margin-top:3px}
+#studyPanel select option {background:#101822;color:#e8edf4}
+#studyCompare small {font-size:12px; color:var(--rs-grey)}
+#studyChoices {display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+#studyChoices button {
+  display:flex; flex:1; min-width:0; border:1px solid var(--hairline); border-radius:6px;
+  flex-direction:column; gap:4px; font-size:12px; padding:7px 3px; color:#c1ccd7;
+}
+#studyChoices strong {font:13px var(--mono);color:var(--star)}
+#studyChoices button:is([aria-pressed=true],:hover) {
+  color:#fff; border-color:var(--star); background:color-mix(in srgb,var(--star) 8%,transparent);
+}
+.rsBands {display:flex; padding:3px;border:1px solid var(--hairline);background:#03081280;border-radius:8px; gap:2px}
+.rsBands button {flex:1; font-size:13px; min-height:34px; border-radius:5px; color:#c0cbd8; gap:3px}
+.rsBands small {font-size:11px}
+.rsBands button[aria-pressed=true] {color:#251e14;background:#ffda9e;font-weight:600}
+.rsBands button:hover:not([aria-pressed=true]) {color:var(--accent); background:#fff1}
+#studyPanel section {margin:0;padding:19px 0}
+#studyPanel :is(h3,#studyWater span) {font-size:16px; font-weight:500; letter-spacing:.03em; line-height:1.35}
+#studyPanel h3 i {font-size:14px;font-style:normal;color:#c1cdda}
+#studyValue {font:400 29px/1.22 var(--mono);color:var(--accent);letter-spacing:-.04em}
+#studyValue.unavailable {color:#bbc7d3; font-family:inherit; font-size:14px;letter-spacing:.02em}
+.rsSelect {display:block; position:relative;min-width:0;}
+.rsSelect select {
+  color:#e4e9ec; appearance:none; border:1px solid #adc3e03b; background:#03091052;
+  border-radius:6px; width:100%; min-height:35px; font-size:13px; padding:5px 29px 5px 10px;
+}
+.rsSelect svg {position:absolute;right:9px;top:50%;transform:translateY(-50%)}
+#profileChoice {margin-top:12px}
+#studyChart {margin-top:13px; --rsStar:var(--accent); --rsBio:var(--sea)}
+.rsLegend {font-size:12px;color:#c3cfdb;gap:13px;flex-wrap:wrap}
+.rsLegend span {display:inline-flex;align-items:center;gap:5px}
+.rsLegend span::before {content:"";display:block;width:12px;border-top:2px solid var(--rsBio)}
+#studyKey::before {border-color:var(--rsStar)}
+#studyPanel[data-mode="compare"][data-host="proxima"] #studyChart {--rsBio:#eed5ff}
+#studyPlot {position:relative; margin:16px 7px 29px 33px; height:clamp(100px,13.2svh,155px)}
+#studyPlot svg {width:100%;height:100%;display:block;fill:none;stroke-linejoin:bevel}
+#studyPlot path {vector-effect:non-scaling-stroke}
+.rsGrid {stroke:#adcbec39;stroke-width:1px;stroke-dasharray:3 4}
+#rsStar {stroke:var(--rsStar);stroke-width:1.05px}
+#rsFill {fill:var(--rsStar);opacity:.12}
+#rsBio {stroke:var(--rsBio);stroke-width:1.65px}
+#studyProbe {position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;opacity:0;cursor:crosshair}
+#studyProbe::-webkit-slider-thumb {appearance:none;width:1px;height:100%}
+#studyProbe::-moz-range-thumb {width:1px;border:0}
+#studyPlot:focus-within {outline:1px solid var(--sea);outline-offset:4px}
+#studyCursor {position:absolute;width:1px;height:100%;top:0;pointer-events:none;background:#ecf2f8b0}
+#studyCursor::before {content:"";position:absolute;top:-3px;left:-3px;width:7px;height:7px;background:#fff;border-radius:50%}
+#studyTop,.rsZero,.rsTicks span {position:absolute;white-space:nowrap;font-size:11px;color:#acbbc9;line-height:1.1}
+#studyTop,.rsZero {right:calc(100% + 6px)}
+#studyTop {top:-5px}.rsZero {bottom:-4px}
+.rsTicks span {top:calc(100% + 6px);transform:translateX(-50%)}
+.rsTicks span:first-child {left:0}.rsTicks span:nth-child(2){left:28.5714%}
+.rsTicks span:nth-child(3){left:57.1429%}.rsTicks span:last-child{right:0;transform:none}
+.rsReading {padding:8px; gap:3px; border-radius:5px; background:#0107117a;color:#cfdbe5; font-size:11.5px}
+#studyPhoton {color:var(--rsStar)}#studyWeight {color:var(--rsBio)}
+#studyPanel p {font-size:12.5px; line-height:1.75; color:var(--rs-grey);margin:9px 0 0}
+#studyBlank {margin-top:14px;border:1px dashed #bdcee138; background:#050b1560; border-radius:8px; padding:18px 14px}
+#studyBlank strong,#studyClimateState {font-size:14px;font-weight:500;color:var(--accent)}
+#studyResource,#studyClimate {border-top:1px solid var(--hairline)}
+.rsStatus {color:#d4c3a9; font-size:12px}
+#studyOrbitRow {margin-top:12px;gap:6px;flex-wrap:wrap}
+#studyAxis {font:12px var(--mono);color:#d1dce8}
+#studyOrbit {min-width:113px}
+#studyLocate,#studyAbout {gap:6px;font-size:13px;color:var(--accent)}
+#studyLocate {height:34px;width:34px;border-radius:6px;border:1px solid #e3c59354}
+#studyLocate:hover {background:#ffd28c12}
+#studyOrbitRow .rsSelect {flex:1;max-width:175px}
+#studyAbout {height:34px;padding:0 4px 0 9px;border-left:1px solid var(--hairline)}
+#studyAbout svg {width:17px;height:17px}
+#studyLocate:hover,#studyAbout:hover {color:#fff2da}
+#studyLocate svg,#studyAbout svg {height:16px;width:16px}
+#studyPanel #studyClimate {padding:0}
+#studyWater {width:100%;padding:18px 0}
+#studyWater b {width:32px;height:19px;padding:3px}
+#studyWater b::before {width:13px;height:13px}
+#studyWater[aria-checked=true] b::before {transform:translateX(13px)}
+#studyClimateBody {padding-bottom:16px}
+#studyClimateBody p {margin-top:5px}
+.rsLive {position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:1280px) {
+  .withStudy :is(#universe:not(.minimal),#spectral) { margin-right:var(--study-width); --hud:clamp(22px,2.25vw,54px); }
+  .withStudy #spectral { --main:calc(100vw - var(--study-width)); --inset:max(var(--hud),(var(--main) - 1820px)/2);
+    --star-size:min(var(--stage),calc(var(--main) * .32),570px); }
+  .withStudy #profile {width:clamp(290px,calc(var(--main)*.29),460px)}
+  .withStudy #legend canvas {width:min(calc(var(--main)*.145),calc(var(--stage)*.88),312px)}
+  .withStudy .legendTitle {font-size:clamp(18px,1.3vw,29px);gap:7px}
+  .withStudy #spectralNote {width:min(calc(var(--main)*.162),270px)}
+  .withStudy #visual {left:53%}
+  .withStudy #bodyPanel h1 {font-size:clamp(28px,2.5vw,58px)}
+  .withStudy #planetStrip {gap:clamp(4px,.55vw,16px)}
+  .withStudy #portraitDeck #portraitStrip {gap:clamp(4px,.7vw,20px)}
+  .withStudy #universe .systemHead h1 {font-size:clamp(29px,2.3vw,49px)}
+}
+@media(min-width:1280px) and (max-width:1560px) {
+  .withStudy #universe {--panelWidth:270px}
+  .withStudy #bioPanel {padding-inline:14px}
+  .withStudy #bodyPanel {left:59%;width:38%}
+  .withStudy #gesture {left:60%;font-size:11px;gap:6px}
+  .withStudy #profile {width:286px}
+  .withStudy #starName {font-size:37px}
+  .withStudy #starName.wide {font-size:33px}
+  .withStudy #chooser {gap:5px}
+  .withStudy #chooser button {font-size:12px; padding:0 7px 0 2px;gap:2px}
+  .withStudy #chooser canvas {width:30px;height:30px}
+  .withStudy #latin {font-size:12px;letter-spacing:.06em}
+  .withStudy .facts {gap:12px}
+  .withStudy .facts dd {font-size:17px}
+  .withStudy #farValue {font-size:33px}
+  .withStudy #description {font-size:13px;line-height:1.7}
+  .withStudy .bandData dt {font-size:13px}
+  .withStudy .bandData dd {font-size:18px}
+  .withStudy .bandData small {font-size:11px}
+  .withStudy .foot {font-size:12px}
+  .withStudy #legend canvas {width:min(calc(var(--main)*.14),calc(var(--stage)*.82))}
+}
+@media(min-width:1280px) and (max-width:1430px) {
+  .withStudy #solarNav {left:44%;gap:18px}
+  .withStudy #coordinateTools {right:14px}
+  .withStudy #universe:has(#planeTools:not([hidden])) #gesture {left:54%}
+  .withStudy #universe:has(#planeTools:not([hidden])) #wheelHelp {display:none}
+  .withStudy #planeTools {gap:9px}
+  .withStudy #universe:not(.satellites,.lineup):has(#bioPanel:not(.muted,.compactBand)) #planetInfo {right:63px;width:244px;padding-inline:13px}
+  .withStudy #visual {left:55%}
+  .withStudy #spectralNote {right:var(--inset);left:auto;transform:translateY(-30px);text-align:right;width:21%}
+  .withStudy #viewerTools {right:var(--inset);top:calc(50% + 50px);grid-auto-flow:column}
+  .withStudy #viewerTools button {width:34px;height:32px}
+  .withStudy #viewerTools #zoomReset {position:static;width:43px}
+  .withStudy #zoomOut {order:-1;border-top:0;border-right:1px solid var(--hairline)}
+  .withStudy #zoomIn {order:1;border-left:1px solid var(--hairline)}
+  .withStudy #description {display:none}
+  .withStudy .bandRow {gap:12px 20px}
+  .withStudy .bandData small {display:block;margin-left:0;width:100%}
+  .withStudy .bandData dt {flex-wrap:wrap;gap:4px 6px}
+  .withStudy .legendModel b {display:none}
+  .withStudy .legendShare {gap:4px;font-size:12px}
+  .withStudy .legendShare strong {font-size:15px}
+}
+@media(max-width:1279px) {
+  #studyPanel {width:min(100%,402px);box-shadow:-24px 10px 65px #0006;--pad:20px}
+  .utilities {gap:15px}
+  #full {padding-left:16px}
+}
+@media(max-width:1000px) {
+  #refs span {display:none}
+  .utilities {gap:12px}
+  #researchToggle {padding:3px 8px}
+  #full {padding-left:12px}
+}
+@media(max-width:830px) {
+  .utilities {gap:9px;width:auto}
+  #researchToggle svg {display:none}
+  #researchToggle {font-size:13px;gap:5px}
+  .mast {width:95%}
+}
+@media(max-width:700px) {
+  #refs {width:29px;min-height:34px}
+  #researchToggle {font-size:12px;padding:3px 7px;min-height:31px}
+  .utilities {gap:5px}
+}
+@media(max-width:465px) {
+  :is(.inSpace,.inSpectra) .brand {font-size:0}
+  .brand svg {margin:0}
+  nav {gap:12px}
+}
+@media(max-width:360px) {
+  nav {gap:9px}
+  #researchToggle i {display:none}
+  :is(.inSpace,.inSpectra) nav button {font-size:12px}
+  #studyPanel {--pad:14px}
+  .rsReading {font-size:10.5px;padding-inline:4px}
+  .rsBands button {font-size:12px}
+  .rsBands small {font-size:10px}
+  #studyChoices button {font-size:11px}
+  #studyChoices strong {font-size:12px}
+}
+@media(max-height:940px) {
+  .rsTop {min-height:48px}
+  .rsSubject {margin:10px 0}
+  #studyDisc {width:48px;height:48px}
+  #studyPanel section {padding:13px 0}
+  #studyWater {padding:15px 0}
+  #studyPlot {height:94px;margin-top:13px}
+  #studyChart {margin-top:11px}
+  #studyOrbitRow,#profileChoice {margin-top:9px}
+  #studyPanel p {font-size:12px;line-height:1.67;margin-top:7px}
+}
+@media(min-width:1280px) and (max-height:790px) {
+  .rsTop {min-height:43px}
+  .rsSubject {margin:8px 0}
+  #studyPanel section {padding:10px 0}
+  #studyChart {margin-top:8px}
+  #studyPlot {height:clamp(72px,calc(100svh - 638px),98px);margin-block:11px 23px}
+  #studyWater {padding:12px 0}
+  .rsReading {padding-block:5px}
+  .rsHostName strong {font-size:20px}
+}
+@media(max-width:360px) {
+  #studyOrbit {min-width:0;padding-left:5px;font-size:12px}
+  #studyAxis {font-size:11px}
+  #studyLocate {width:30px}
+  #studyAbout span {display:none}
+}
+/* In the docked view, keep the target slider beside the scene. The active
+   profile is edited in the study panel, or through the expanded controls. */
+#scenarioChoice {margin-top:12px}
+#scenarioChoice label {display:block;color:var(--rs-grey);font-size:12px;margin-bottom:6px}
+#scenarioChoice svg {top:auto;bottom:9px;transform:none}
+#universe #bandMore {font-size:12px;gap:3px;min-height:27px;color:#d0d8de;margin-left:auto}
+#universe #bandMore:hover {color:var(--sea)}
+#universe #bandMore svg {height:13px;width:13px}
+#universe #bandMore[aria-expanded=true] svg {transform:rotate(180deg)}
+#bandMore:not([hidden])+#bandToggle {margin-left:4px}
+#bioPanel:has(#bandMore:not([hidden])) .panelTitle h2 {font-size:15px;gap:6px}
+#bioPanel:has(#bandMore:not([hidden])) .panelTitle h2::after {content:none}
+#bioPanel.compactBand :is(.bioHint,#life,.ramp,.rampLabels,#understand) {display:none}
+#universe #bioPanel.compactBand {padding:10px 14px}
+#bioPanel.compactBand .statePicker {font-size:12px;margin:6px 0 1px;gap:4px}
+#bioPanel.compactBand #relativeReadout {font-size:12px}
+#bioPanel.compactBand #relativeLight {display:block;height:19px;margin:0}
+@media(min-width:1280px) {
+  .withStudy #bioPanel .panelTitle {gap:5px}
+  .withStudy #bioPanel .panelTitle h2 svg {width:19px;height:19px}
+}

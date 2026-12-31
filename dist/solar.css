@@ -54,13 +54,13 @@
     top:calc(50% - var(--deck) / 2 - 70px); left:var(--hud); right:auto; width:var(--panelWidth);
   }
   #planetInfo:has(.moonLink) .planetHeading { margin-bottom:10px; }
-  #universe:not(.lineup):has(#bioPanel.muted) #planetInfo:has(.moonLink) { top:calc(50% - var(--deck) / 2 - 106px); }
+  #universe:not(.lineup):has(#bioPanel:is(.muted,.compactBand)) #planetInfo:has(.moonLink) { top:calc(50% - var(--deck) / 2 - 106px); }
 }
 @media (min-width:821px) and (max-height:905px) {
   #solarNav { top:19px; }
 }
 @media (min-width:821px) and (max-height:790px) {
-  #universe:not(.lineup):has(#bioPanel.muted) #planetInfo:has(.moonLink) { top:189px; padding-block:9px; }
+  #universe:not(.lineup):has(#bioPanel:is(.muted,.compactBand)) #planetInfo:has(.moonLink) { top:189px; padding-block:9px; }
   #planetInfo:has(.moonLink) dl>div { margin-top:3px; }
   #planetInfo:has(.moonLink) dl { padding-top:5px; }
   #planetInfo:has(.moonLink) .moonLink { margin-top:9px; padding-top:8px; }
@@ -122,11 +122,11 @@
   #cameraHeight::before { display:none; }
 }
 @media (min-width:821px) and (max-width:1090px) {
-  #universe:not(.satellites,.lineup):has(#solarNav:not([hidden])):has(#bioPanel:not(.muted)) #planetInfo {
+  #universe:not(.satellites,.lineup):has(#solarNav:not([hidden])):has(#bioPanel:not(.muted,.compactBand)) #planetInfo {
     top:126px; right:58px; width:244px; padding-inline:13px;
   }
 }
 @media (min-width:821px) and (max-height:760px) {
-  #universe:has(#bioPanel:not(.muted)) #quickHost { margin-top:6px; }
-  #universe:has(#bioPanel:not(.muted)) #bioPanel { max-height:calc(100% - var(--deck) - 192px); overflow:auto; }
+  #universe:has(#bioPanel:not(.muted,.compactBand)) #quickHost { margin-top:6px; }
+  #universe:has(#bioPanel:not(.muted,.compactBand)) #bioPanel { max-height:calc(100% - var(--deck) - 192px); overflow:auto; }
 }

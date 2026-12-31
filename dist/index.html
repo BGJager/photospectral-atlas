@@ -4,14 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070a10">
-  <meta name="description" content="在三维空间探索太阳邻域的行星轨道，查看整细胞吸收谱、相容度与示意光带。">
-  <title>光合星图 · 10 pc Atlas</title>
+  <meta name="description" content="在三维空间探索太阳邻域的行星轨道，对比恒星绝对光谱、轨道光子通量密度与传统液态水宜居带。">
+  <title>光合星图 · 10 pc Atlas | v0.8.6 从这里看太阳</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="space.css">
   <link rel="stylesheet" href="research.css">
   <link rel="stylesheet" href="portraits.css">
   <link rel="stylesheet" href="solar.css">
   <link rel="stylesheet" href="spectrum.css">
+  <link rel="stylesheet" href="study.css">
+  <link rel="stylesheet" href="light.css">
+  <link rel="stylesheet" href="leaf.css">
+  <link rel="stylesheet" href="budget.css">
+  <link rel="stylesheet" href="neighborhood.css">
+  <link rel="stylesheet" href="journey.css">
+  <link rel="stylesheet" href="sun-view.css">
+  <link rel="stylesheet" href="climate.css">
+  <link rel="stylesheet" href="voyage.css">
   <script defer src="profiles.js"></script>
   <script defer src="spectra.js"></script>
   <script defer src="art/star.js"></script>
@@ -25,15 +34,42 @@
   <script defer src="halpha.js"></script>
   <script defer src="stellar-gl.js"></script>
   <script defer src="lighting.js"></script>
+  <script defer src="light-data.js"></script>
+  <script defer src="climate-data.js"></script>
+  <script defer src="review-data.js"></script>
+  <script defer src="climate.js"></script>
+  <script defer src="light.js"></script>
   <script defer src="orbit-world.js"></script>
   <script defer src="motion.js"></script>
   <script defer src="directions.js"></script>
+  <script defer src="sun-view.js"></script>
   <script defer src="scene.js"></script>
+  <script defer src="neighborhood-data.js"></script>
+  <script defer src="voyage-data.js"></script>
+  <script defer src="voyage.js"></script>
+  <script defer src="voyage-ui.js"></script>
+  <script defer src="near-index.js"></script>
+  <script defer src="travel.js"></script>
+  <script defer src="near-plot.js"></script>
+  <script defer src="near-view.js"></script>
   <script defer src="space.js"></script>
+  <script defer src="atlas-status.js"></script>
+  <script defer src="absolute.js"></script>
+  <script defer src="leaf-data.js"></script>
+  <script defer src="leaf.js"></script>
+  <script defer src="budget-data.js"></script>
+  <script defer src="candidate-data.js"></script>
+  <script defer src="budget-core.js"></script>
+  <script defer src="budget-plot.js"></script>
+  <script defer src="budget.js"></script>
+  <script defer src="reading.js"></script>
+  <script defer src="voyage-study.js"></script>
+  <script defer src="study.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body class="inSpace">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="studyIcon" viewBox="0 0 24 24"><path d="M3 4v16h18M6 14l3-5 3 6 3-10 3 6h3"/><circle cx="15" cy="5" r="1.3" fill="currentColor"/></symbol>
     <symbol id="cluster" viewBox="0 0 24 24"><path d="m5 6 8 5m-7 7 7-7m6-6-6 6m6 7-6-7"/><circle cx="13" cy="11" r="2.5"/><circle cx="5" cy="6" r="1.8"/><circle cx="19" cy="5" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="19" cy="18" r="1.5"/></symbol>
     <symbol id="leaf" viewBox="0 0 24 24"><path d="M6 18c-7-11 9-10 14-15 1 9-1 18-12 16M3 22l12-11"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
@@ -64,7 +100,7 @@
         <svg viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5">
           <circle cx="22" cy="22" r="15"/><ellipse cx="22" cy="22" rx="23" ry="7.8" transform="rotate(-36 22 22)"/>
           <circle cx="34" cy="11" r="2.3" fill="currentColor"/></g><path d="M22 9Q23 21 32 22Q23 23 22 35Q21 23 12 22Q21 21 22 9" fill="currentColor"/></svg>
-        光合星图<span>10 pc Atlas</span>
+        光合星图<span>10 pc Atlas</span><button id="voyageNews" title="v0.8.6 更新公告与旅行入口" aria-label="v0.8.6 更新公告与旅行入口"><i></i><b>v0.8.6</b><em>更新</em></button>
       </div>
       <nav aria-label="主要功能">
         <button id="spaceMode" aria-pressed="true"><svg><use href="#orbit"/></svg>空间探索</button>
@@ -72,6 +108,9 @@
         <button id="compareMode" aria-pressed="false"><svg><use href="#compare"/></svg>光谱对比</button>
       </nav>
       <div class="utilities">
+        <button id="researchToggle" role="switch" aria-label="研究" aria-controls="studyPanel" aria-checked="false" title="打开研究面板">
+          <svg aria-hidden="true"><use href="#studyIcon"/></svg>研究<i aria-hidden="true"></i>
+        </button>
         <button id="refs" aria-label="数据来源" title="数据来源"><svg><use href="#book"/></svg><span>数据来源</span></button>
         <button id="full" aria-label="进入全屏" title="进入全屏"><svg><use href="#expand"/></svg></button>
       </div>
@@ -83,6 +122,16 @@
       <canvas id="scene" role="img" tabindex="0" aria-label="三维轨道图，拖动或用方向键旋转，滚轮或加减键缩放，按 0 复位"></canvas>
       <button id="starDetail" aria-label="查看恒星特写" title="查看恒星特写"></button>
       <div id="markers"></div>
+      <div id="ncTip" hidden></div>
+      <div id="ncLegend" hidden><div id="ncClassKey" role="group" aria-label="按光谱类别筛选"></div>
+        <label><input id="ncPoles" type="checkbox">参考垂线</label>
+      </div>
+      <div id="sunTools" hidden>
+        <div id="sunBearings" role="group" aria-label="转向近邻恒星"><span>转向</span></div>
+        <button id="vxScope" hidden title="所看方向的目录覆盖与距离说明" aria-label="当地星空的观测范围说明"></button>
+        <div id="sunHint">拖动环视　·　缩小返回星图</div>
+      </div>
+      <output id="sunBearing" hidden aria-live="off"></output>
       <button class="orbitClock" id="mapClock" hidden></button>
       <div id="solarNav" role="group" aria-label="太阳系观测范围" hidden>
         <button data-range="inner">内太阳系</button>
@@ -104,6 +153,12 @@
         <button id="beltSwitch" hidden aria-pressed="true">小行星带</button>
         <button id="align" aria-pressed="false">一字排开</button>
         <button id="measure" aria-pressed="false" hidden>行星等比例</button>
+        <button id="fromSun" hidden aria-label="从太阳看" title="把观察点移到太阳">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span>从太阳看</span>
+        </button>
+        <button id="vxReturn" hidden>返回轨道</button>
+        <button id="toSolarSystem" hidden><svg aria-hidden="true"><use href="#orbit"/></svg>进入太阳系</button>
+        <button id="ncWide" hidden title="查看完整星图" aria-label="查看全景">全景</button>
         <button id="scaleMode" title="切换距离比例"></button>
         <button id="mapHelp" aria-label="轨道和视角说明" title="轨道和视角说明"><svg><use href="#info"/></svg></button>
       </div>
@@ -130,31 +185,82 @@
     </section>
     <div class="systemHead">
       <button id="backMap"><svg><use href="#cluster"/></svg><span>近邻星空</span></button>
+      <button id="ncFinder" hidden aria-expanded="false" aria-controls="mapList" aria-label="在近邻星表中查找" title="查找恒星与行星"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></svg>星表</button>
+      <span id="tripControls" hidden>
+        <button id="tripGo" title="前往随机轨道场景"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-8-8 18-2.8-7.2L3 11Z"/><path d="M10.2 13.8 21 3"/></svg><span>随机旅行</span></button>
+        <button id="tripMenu" title="旅行范围和上一站" aria-label="旅行范围和上一站" aria-controls="tripOptions" aria-expanded="false"><svg aria-hidden="true"><use href="#down"/></svg></button>
+      </span>
+      <div id="tripOptions" role="group" aria-label="随机旅行" hidden>
+        <div class="journeyHeading"><strong>旅行范围</strong><span id="tripCount"></span></div>
+        <button type="button" data-trip="orbits" aria-pressed="true"><span>轨道场景<small>62 个系统 · 65 个可进入的分量</small></span></button>
+        <button type="button" data-trip="map" aria-pressed="false"><span>整张星图<small>356 个系统 · 含候选与区外参照</small></span></button>
+        <p id="tripInfo">按系统抽选，一轮内不重复。</p>
+        <div id="tripHistory" hidden><button id="tripPrev">上一站</button><button id="tripEnd">结束旅行</button></div>
+      </div>
+      <span class="rsLive" role="status" id="tripStatus" aria-live="polite"></span>
       <div class="systemTitle"><h1><button id="systems" aria-label="切换恒星系"><span id="systemName"></span><svg><use href="#down"/></svg></button></h1>
         <button id="sunCredit" title="太阳 Hα 观测来源" hidden>Hα · NSO/GONG</button>
       </div>
       <div id="factsLine"></div>
-      <div id="quickHost" role="group" aria-label="常用恒星系"></div>
+      <div id="vxRoutes" hidden>
+          <button id="vxLook"><svg aria-hidden="true"><use href="#cluster"/></svg>从这里看太阳</button>
+          <button id="vxWater" role="switch" aria-checked="false" hidden><i></i><span>水带</span></button>
+          <button id="vxEvidence" hidden>轨道资料</button>
+        </div>
+        <div id="quickHost" role="group" aria-label="常用恒星系"></div>
     </div>
     <section class="glass" id="bioPanel" aria-labelledby="phzTitle">
       <div class="row panelTitle">
-        <h2 id="phzTitle"><svg><use href="#leaf"/></svg>光合宜居带</h2>
-        <button id="learn" aria-label="光合宜居带释义" title="光合宜居带释义"><svg><use href="#info"/></svg></button>
-        <button role="switch" aria-label="显示光合宜居带" aria-checked="false" id="bandToggle"></button>
+        <h2 id="phzTitle"><svg><use href="#leaf"/></svg>光量示意带</h2>
+        <button id="learn" aria-label="光量示意带释义" title="光量示意带释义"><svg><use href="#info"/></svg></button>
+        <button id="bandMore" aria-expanded="false" aria-controls="life condition understand" hidden><span>展开</span><svg><use href="#down"/></svg></button>
+        <button role="switch" aria-label="显示光量示意带" aria-checked="false" id="bandToggle"></button>
       </div>
+      <button id="waterChip" role="switch" aria-checked="false" aria-label="隐藏星图水带" title="隐藏传统液态水宜居带" hidden><i></i><b id="waterLabel">水带 · ExoColumn</b><span>×</span></button>
       <div class="bandBody">
         <div class="bioHint"></div>
         <div id="life" role="group" aria-label="光合生物"></div>
-        <label class="statePicker" for="relativeLight">假设适宜光量 <output id="relativeReadout"></output></label>
+        <label class="statePicker" for="relativeLight">
+          <span id="bandTargetLabel">假设目标光量 T</span>
+          <output id="relativeReadout"></output>
+        </label>
         <input id="relativeLight" type="range" min="0.5" max="2" step="0.05" value="1">
+        <div id="teachKey"><i></i>目标线 <span>Q = T</span><b id="teachAU"></b></div>
         <div class="ramp"></div>
-        <div class="rampLabels"><span>偏强</span><span>接近假设适宜值</span><span>偏弱</span></div>
+        <div class="rampLabels"><span>偏强</span><span>接近假设目标</span><span>偏弱</span></div>
         <button id="understand"><span>怎样解读这条光带？</span><svg><use href="#wave"/></svg></button>
       </div>
       <div id="offText"><button id="openData"><span>吸收谱与相容度</span><svg><use href="#wave"/></svg></button></div>
     </section>
     <aside class="glass" id="infoCard" hidden></aside>
-    <section id="mapList" class="glass" aria-label="近邻恒星列表" hidden></section>
+    <section id="mapList" class="glass" aria-label="近邻星表" hidden>
+      <div class="ncSearchLine"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></svg>
+        <input id="ncSearch" type="search" aria-label="搜索恒星、分量、行星或星表编号" autocomplete="off" spellcheck="false" placeholder="名称、行星、GJ、HD、Gaia 编号">
+        <button id="ncClear" aria-label="清空检索" hidden><svg><use href="#close"/></svg></button>
+        <button id="ncHide" aria-label="收起星表" title="收起星表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M19 6l-6 6 6 6M8 12h5"/></svg></button>
+      </div>
+      <div id="ncActions">
+        <div class="ncFilters">
+          <select id="ncArea" aria-label="星表范围"><option value="stars">近邻恒星</option><option value="3">3 pc 内</option><option value="5">5 pc 内</option><option value="main">全部主表</option><option value="candidates">仅候选</option><option value="all">主表与候选</option></select>
+          <select id="ncType" aria-label="光谱类别"><option value="any">所有类型</option><option value="A">A 型</option><option value="F">F 型</option><option value="G">G 型</option><option value="K">K 型</option><option value="M">M 型</option><option value="D">白矮星</option><option value="BD">褐矮星</option><option value="U">类型待核</option></select>
+          <select id="ncFeature" aria-label="系统和资料筛选"><option value="any">所有系统</option><option value="multi">多分量</option><option value="single">单分量</option><option value="planet">有关联行星</option><option value="scene">有轨道场景</option><option value="spectra">标定光谱</option><option value="one">1 au 候选</option></select>
+        </div>
+        <div class="ncGroup"><span id="ncCount" role="status" aria-live="polite"></span><button id="ncReset" hidden>重置</button><button id="ncExport" aria-label="导出匹配目录 CSV" title="导出匹配目录 CSV"><svg><use href="#save"/></svg></button></div>
+      </div>
+      <div id="ncView">
+        <div id="ncList">
+          <div id="ncQuick"><span>精选场景 · 分量直达</span><div id="ncFast"></div></div>
+          <div id="ncEmpty" hidden>没有匹配的天体。可清空关键词或重置筛选。</div>
+          <div id="ncRows"></div><button id="ncMore" hidden></button>
+        </div>
+        <div id="ncSheet" hidden></div>
+      </div>
+      <div class="ncNote"><span id="ncListNote"></span><button id="ncExplain" aria-label="查看星表来源与显示条件" title="星表说明"><svg><use href="#info"/></svg></button></div>
+      <div id="tripLocal" role="group" aria-label="继续旅行" hidden>
+        <button id="tripLocalPrev">上一站</button><button id="tripLocalNext">下一站</button><button id="tripLocalEnd">结束旅行</button>
+      </div>
+    </section>
+    <div id="vxOrbitNote" hidden></div>
     <aside id="planetInfo" class="glass" aria-live="polite" hidden></aside>
     <div id="simulation">
       <input type="range" min="0" max="1" value="0" step="any" id="scrub" aria-label="拖动公转时间">
@@ -180,6 +286,7 @@
           <button data-star="proxima"><canvas width="104" height="104"></canvas>比邻星</button>
           <button data-star="trappist1"><canvas width="104" height="104"></canvas>TRAPPIST-1</button>
         </div>
+        <div id="absChooser" hidden><select aria-label="绝对光谱恒星" id="absStar"></select><svg><use href="#down"/></svg></div>
         <dl class="facts">
           <div><dt>光谱型</dt><dd id="spectype"></dd></div>
           <div><dt>有效温度</dt><dd id="temperature"></dd></div>
@@ -215,7 +322,8 @@
           <button id="lineView" aria-pressed="true">光谱分布</button>
           <button id="bandsView" aria-pressed="false">波段占比</button>
         </div>
-        <button id="download" aria-label="导出当前数据 CSV" title="导出当前数据 CSV"><svg><use href="#save"/></svg><span>导出 CSV</span></button>
+        <div class="histActions"><button id="toAbsolute" aria-label="查看绝对光谱"><svg><use href="#wave"/></svg>绝对光谱</button>
+        <button id="download" aria-label="导出当前数据 CSV" title="导出当前数据 CSV"><svg><use href="#save"/></svg><span>导出 CSV</span></button></div>
       </div>
       <div id="lineArea">
         <div id="plot" role="slider" tabindex="0" aria-label="选择波长分箱，按左右方向键移动" aria-valuemin="400.5" aria-valuemax="749.5" aria-valuenow="680.5" aria-describedby="unit">
@@ -226,7 +334,163 @@
       <div id="bandArea" hidden></div>
       <div class="foot"><span id="model"></span><span id="unit"></span></div>
     </section>
+    <section id="absolute" aria-labelledby="absoluteTitle" hidden>
+      <div class="absHead">
+        <h2 id="absoluteTitle"><svg><use href="#wave"/></svg>绝对光谱<button id="absAbout" title="光谱来源和计算方法" aria-label="绝对光谱说明"><svg><use href="#info"/></svg></button></h2>
+        <div class="absKinds" role="group" aria-label="绝对光谱纵轴">
+          <button id="absPhotons" aria-pressed="true">光子通量</button>
+          <button id="absPower" aria-pressed="false">能量辐照度</button>
+        </div>
+        <div class="histActions">
+          <button id="toHistory" aria-label="返回历史相对光谱">相对光谱</button>
+          <button id="absDownload" aria-label="导出绝对光谱 CSV" title="导出所选光谱与来源"><svg><use href="#save"/></svg><span>导出 CSV</span></button>
+        </div>
+      </div>
+      <div id="absBar">
+        <label><select id="absBand" aria-label="绝对光谱波段"><option value="STANDARD">400–750 nm</option><option value="PAR">400–700 nm</option><option value="LONG_WAVE">350–1100 nm</option></select></label>
+        <label><select id="absPosition" aria-label="光谱距离口径"><option value="a">行星半长轴</option><option value="one">统一 1 au</option></select></label>
+        <label><select id="absTrack" aria-label="选择或更换各恒星的参考轨道"></select></label>
+        <button id="absScale" aria-pressed="false" title="切换线性和对数纵轴">对数轴</button>
+        <output id="absUnits"></output>
+      </div>
+      <div id="absChart" role="slider" aria-label="读取绝对光谱，左右键移动波长" aria-valuemin="400" aria-valuemax="749" aria-valuenow="680" tabindex="0">
+        <canvas id="absGraph" aria-hidden="true"></canvas>
+        <div id="absRead" hidden></div>
+      </div>
+      <div id="absNone" hidden></div>
+      <div class="absFoot"><button id="absSources">数据依据</button><span id="absLabel"></span><span id="absAlert"></span></div>
+    </section>
   </main>
+  <div id="studyShade" hidden aria-hidden="true"></div>
+  <aside id="studyPanel" aria-labelledby="studyHeading" hidden>
+    <div class="rsTop">
+      <h2 id="studyHeading" class="rsLive">研究 · 光谱与轨道</h2>
+      <div class="lfRoute" role="group" aria-label="研究视图">
+        <button id="studySkyTab" aria-pressed="true" aria-controls="studyResource studyClimate studyShape">光谱与轨道</button>
+        <button id="studyLeafTab" aria-pressed="false" aria-controls="leafDock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l7-8m-4 5C1 5 13 6 21 3c0 12-5 19-15 15ZM9 14l6-5"/></svg>生物光谱</button>
+        <button id="studyBudgetTab" aria-pressed="false" aria-controls="budgetDock">光子收支</button>
+      </div>
+      <span>v0.8.6</span>
+      <button id="studyAbout" aria-label="研究指标与出处" title="研究指标与出处"><svg><use href="#info"/></svg><span>说明</span></button>
+      <button id="studyClose" aria-label="关闭研究面板" title="关闭研究面板"><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="ncGate" hidden><div id="gateReadGuide"></div><small class="vxOverline">近邻星空 · 当前选择</small><h3 id="ncObject"></h3><p id="ncMeaning"></p><div id="vxStudy" hidden></div><button id="ncResearch"></button></div>
+    <div class="rsScroll">
+      <div id="readGuide"></div>
+      <div class="rsSubject">
+        <div id="studySingle">
+          <div class="rsHost">
+            <img id="studyDisc" alt="">
+            <div class="rsHostText">
+              <div class="rsHostName"><strong id="studyName"></strong><svg><use href="#down"/></svg></div>
+              <select id="studyHost" aria-label="研究恒星"></select>
+              <span id="studyStellar"></span>
+            </div>
+          </div>
+        </div>
+        <div id="studyCompare" hidden>
+          <div class="rsLine"><span id="studyCompareLabel">对比中的恒星</span><small>选择查看详情</small></div>
+          <div id="studyChoices" role="group" aria-label="所选恒星的历史相容度"></div>
+        </div>
+      </div>
+      <div class="rsBands" role="group" aria-label="相容度与光量的研究波段">
+        <button data-study-band="STANDARD" aria-pressed="true">400–750 <small>nm</small></button>
+        <button data-study-band="PAR" aria-pressed="false">400–700 <small>nm</small></button>
+        <button data-study-band="LONG_WAVE" aria-pressed="false">350–1100 <small>nm</small></button>
+      </div>
+      <div id="leafDock" hidden></div>
+      <div id="budgetDock" hidden></div>
+      <section id="studyResource">
+        <div class="rsLine"><h3>轨道光量 <i>PFD</i></h3><button id="lightSource" class="rsStatus" aria-label="查看光谱标定及质量记录"></button></div>
+        <div class="rsLine" id="studyOrbitRow">
+          <div class="rsSelect"><select id="studyOrbit" aria-label="行星轨道参考"></select><svg><use href="#down"/></svg></div>
+          <span id="studyAxis"></span>
+          <button id="studyLocate" title="在星图定位这颗行星" aria-label="在星图定位这颗行星"><svg><use href="#focus"/></svg></button>
+        </div>
+        <div id="lightReadout" hidden>
+          <div class="flPrimary"><div><small>半长轴处</small><output id="pfdAt"></output></div>
+            <div id="pfdClock"><small>模拟位置</small><output id="pfdNow"></output></div>
+          </div>
+          <div id="pfdUnit">µmol 光子 m⁻² s⁻¹　·　大气层顶，垂直入射</div>
+          <div id="pfdDynamic"><div class="flRange"><i id="pfdDot"></i></div>
+            <div class="rangeEnds"><span id="pfdMin"></span><span id="pfdMax"></span></div>
+            <div class="rsLine" id="flOngoing"><span id="pfdAvg"></span><span id="pfdRadius"></span></div>
+          </div>
+          <div id="pfdMessage" hidden></div>
+        </div>
+        <p id="studyPlace"></p>
+        <div id="lightActions"><button id="openAbs" type="button"><svg><use href="#wave"/></svg>绝对光谱</button>
+          <button id="saveOrbit" type="button" title="导出当前恒星的轨道参考值">轨道 CSV <svg><use href="#save"/></svg></button></div>
+      </section>
+      <section id="studyClimate">
+        <button id="studyWater" role="switch" aria-controls="studyClimateBody" aria-checked="false">
+          <span>传统液态水宜居带</span><b aria-hidden="true"></b>
+        </button>
+        <div id="studyClimateBody" hidden>
+          <div id="hzModels" role="group" aria-label="液态水参考模型">
+            <button type="button" data-hz="EXO" aria-pressed="true">ExoColumn</button>
+            <button type="button" data-hz="K14" aria-pressed="false">K14 · 历史</button>
+          </div>
+          <div id="hzHeading"><strong id="studyClimateState"></strong><span id="hzCaution" hidden>自转与云条件未核</span></div>
+          <div id="hzDiagram">
+            <div id="hzLine" aria-hidden="true"><i id="hzSpan"></i><i id="hzOrbit"></i><i id="hzPeak"></i><i id="hzPosition"></i></div>
+            <div id="hzLabels"><span id="hzInner"></span><span id="hzOuter"></span></div>
+            <div id="hzOutcome" hidden><strong id="hzAtA"></strong><span id="hzStellarFlux"></span></div>
+            <div id="hzSeven" hidden>
+              <div id="hzSevenList" role="group" aria-label="按半长轴查阅 TRAPPIST-1 行星"></div>
+              <div id="hzSevenNote"></div>
+            </div>
+            <div id="hzOrbitInfo" class="rsLine"><span>轨道在带内的时间</span><output id="hzFraction"></output></div>
+            <div id="hzKey"></div>
+            <label id="rayChoice"><input id="waterRay" type="checkbox" checked>在星图连接锁定的行星</label>
+          </div>
+          <p id="studyClimateNote"></p>
+          <button id="hzDetails" type="button">模型与依据</button>
+          <button id="hzCSV" type="button">水带 CSV</button>
+          <button id="literatureCard" type="button" hidden>文献气候情景</button>
+        </div>
+      </section>
+      <section id="studyShape">
+        <div class="rsLine">
+          <div><h3>相对谱形 <i>C</i></h3><span class="rsMeta" id="studyScope"></span></div>
+          <output id="studyValue"></output>
+        </div>
+        <div class="rsSelect" id="profileChoice">
+          <select id="studyProfile" aria-label="整细胞吸收谱与培养光"></select>
+          <svg><use href="#down"/></svg>
+        </div>
+        <div id="studyChart">
+          <div class="rsLegend"><span id="studyKey"></span><span>吸收权重</span></div>
+          <div id="studyPlot">
+            <svg viewBox="0 0 700 150" preserveAspectRatio="none" aria-hidden="true">
+              <path class="rsGrid" d="M0 1H700 M0 75H700 M0 149H700"/>
+              <path id="rsFill"/><path id="rsStar"/><path id="rsBio"/>
+            </svg>
+            <span id="studyTop"></span><span class="rsZero">0</span>
+            <div class="rsTicks" aria-hidden="true"><span>400</span><span>500</span><span>600</span><span>750 nm</span></div>
+            <input type="range" id="studyProbe" min="0" max="349" value="280" step="1" aria-label="逐箱读取恒星光子份额和吸收权重">
+            <i id="studyCursor"></i>
+          </div>
+          <div class="rsReading"><span id="studyBin"></span><span id="studyPhoton"></span><span id="studyWeight"></span></div>
+        </div>
+        <div id="studyBlank" hidden><strong id="studyWhy"></strong><p id="studyGap"></p></div>
+        <div class="rsSelect" id="scenarioChoice" hidden>
+          <label for="studyScenario">光量示意带 · 仅切换假设目标</label>
+          <select id="studyScenario"></select><svg><use href="#down"/></svg>
+        </div>
+        <p id="studySource"></p>
+      </section>
+    </div>
+    <div class="rsLive" id="studyLive" role="status" aria-live="polite" aria-atomic="true"></div>
+  </aside>
+  <dialog id="budgetStage" aria-label="跨系统光子收支对比"></dialog>
+  <dialog id="leafStage" aria-label="叶片光谱大图">
+    <div class="lfStageTop"><h2>生物光谱</h2><div id="leafStageBands" class="rsBands" role="group" aria-label="大图波段"></div>
+      <button id="leafShrink" aria-label="返回研究面板" title="返回研究面板"><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="leafReadGuide"></div>
+    <div id="leafWide"></div>
+  </dialog>
   <dialog id="details" aria-labelledby="detailTitle">
     <div class="dialogHead"><h2 id="detailTitle"></h2><button id="dismiss" title="关闭" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
     <div id="detailBody"></div>

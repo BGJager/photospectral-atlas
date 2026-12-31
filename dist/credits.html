@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>数据、署名与使用说明 · 光合星图 v0.8.6</title>
+<style>
+*{box-sizing:border-box}html{background:#080f19;color:#dee8f2;font:16px/1.85 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+body{width:min(90%,860px);margin:auto;padding:1.6rem 0 4rem;overflow-wrap:anywhere}
+nav{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;border-bottom:1px solid #334358;padding-bottom:1rem}
+h1{font-size:clamp(1.7rem,3.9vw,2.55rem);line-height:1.4;font-weight:550;color:white;margin-top:2rem}
+h2{color:#ffdb9f;font-weight:550;font-size:1.4rem;margin-top:2.6rem;padding-top:1.1rem;border-top:1px solid #29384a}
+a{color:#a5d9ff;text-underline-offset:.2rem}a:hover{color:#ffd190}strong{font-weight:600;color:#ffdda5}p{margin:1rem 0}
+.intro{background:#112135;border-left:3px solid #77bbe5;padding:.9rem 1.25rem}li{margin:.6rem 0}ul{padding-left:1.4rem}
+small{font-size:.92rem;color:#bac8dc}a:focus-visible{outline:2px solid #ffd190;outline-offset:4px}
+</style></head>
+<body>
+<nav><a href="index.html">光合星图 · 10 pc Atlas</a><a href="whats-new.html">v0.8.6 累计更新公告</a></nav>
+<h1>数据、署名与使用说明</h1>
+<p class="intro">光合星图用于非商业科学交流与教育。计算值受输入、波段、距离和建模假设限制。星图没有对行星能否维持生命作出判定，也不代表数据提供方或其资助机构的认可。</p>
+<p>数据、论文、代码和图像的权利各归原权利人。本站没有为全部材料指定统一开放许可。点击下列链接可核对原始来源。使用、引用或再分发时请保留相应署名、许可及改动说明，并按各项原始条件另行核对。</p>
+
+<h2>近邻位置与轨道</h2>
+<p>近邻样本依据 C. Reylé、K. Jardine、P. Fouqué、J. A. Caballero、R. L. Smart 与 A. Sozzetti 等的 <a href="https://doi.org/10.1051/0004-6361/202140985">2021 年研究</a>和<a href="https://zenodo.org/records/7576096">首次更新论文</a>。星图所用位置、视差、自行、名称和光谱型等事实字段来自 <a href="https://gucds.inaf.it/GCNS/The10pcSample/v2/">GUCDS / INAF 的 10 pc v2 目录</a>。项目据此换算距离、分组、匹配行星、标注边界与冲突，并计算观察点的相对视线。未附原始目录文件。论文的 CC BY 4.0 标识仅按其发布范围使用，不能作为整张星表所有字段的许可声明。</p>
+<p>星表保留各自位置历元。当地环视将主表的自行沿切向近似归到 J2016.0，固定视差距离，排除观察点同系统成员。按<a href="https://gea.esac.esa.int/archive/documentation/GDR3/Data_processing/chap_cu3ast/sec_cu3ast_intro/ssec_cu3ast_intro_tansforms.html">赤道参考轴</a>给出方向。没有推算径向运动、光行时或未分辨成员的相对轨道。TRAPPIST-1 沿用区外参照坐标。光晕与星点大小便于辨认，未标定为视星等。</p>
+<p>Credit: ESA, Gaia DPAC. 本工作使用<a href="https://www.cosmos.esa.int/web/gaia">欧洲空间局 Gaia 任务</a>的数据，由<a href="https://www.cosmos.esa.int/web/gaia/dpac/consortium">数据处理与分析联盟（DPAC）</a>处理。资助来自各国机构，尤其是参与 Gaia 多边协议的机构。Gaia DR3 的位置、XP 平均谱及温光参考分别按用途选用。请遵守 <a href="https://www.cosmos.esa.int/web/gaia-users/license">Gaia 数据许可</a>、<a href="https://creativecommons.org/licenses/by-nc/3.0/igo/">CC BY-NC 3.0 IGO</a> 和 <a href="https://www.cosmos.esa.int/web/esdc/terms-and-conditions">ESA 档案使用条件</a>。商业用途须向 ESA 另行核实许可。</p>
+<p>本工作使用 NASA Exoplanet Archive。该档案由加州理工学院依 NASA 合同在 Exoplanet Exploration Program 下运行。采用 NASA Exoplanet Science Institute 的 <a href="https://doi.org/10.26133/NEA12">Planetary Systems 表</a>。新增行星的轨道依据 2026-12-29 UTC 快照中的主选解，<a href="https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html">档案致谢与引用要求</a>及<a href="https://exoplanetarchive.ipac.caltech.edu/docs/API_PS_columns.html">字段说明</a>可在原站查阅。每条轨道保留其文献出处。既有演示轨道的数据版本可在「数据来源」查看。</p>
+<p>太阳系使用 <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">NASA/JPL 的近似行星位置与轨道根数</a>等公开资料。画面中系外行星的相位与朝向为示意，各自独立公转，未模拟多体摄动。HD 219134 的 94.2 天和 2247 天两条轨道在 <a href="https://arxiv.org/pdf/1509.07912#page=8">Vogt 等预印本</a>标作 f、g，在本站和 NASA 目录中分别为 g、h。</p>
+
+<h2>恒星光谱和光子量</h2>
+<ul>
+<li>太阳参考光谱取自 O. M. Coddington 等的 <a href="https://doi.org/10.1029/2022EA002637">TSIS-1 HSRS v2</a>，由 <a href="https://lasp.colorado.edu/lisird/data/tsis1_hsrs/">LASP / LISIRD</a> 提供。使用选定波段内的积分、光子换算和距离缩放结果。</li>
+<li>比邻星、波江座 ε、巴纳德星、TRAPPIST-1 及 GJ 876 的补充对照涉及 K. France 等及 MUSCLES、Mega-MUSCLES 团队发布的 <a href="https://archive.stsci.edu/hlsp/muscles">HST / STScI / MAST 高级科学产品</a>（<a href="https://doi.org/10.17909/T9DG6F">数据 DOI</a>）。依据 <a href="https://archive.stsci.edu/publishing/data-use">MAST 数据条件</a>保留产品提供者与档案署名，相关 HLSP 数据适用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。采用分箱、单位换算和参考距离变换，未附 FITS。</li>
+<li>GJ 411 及两颗 1 au 补充参考采用 Gaia DR3 XP。光谱采样间距不等同分辨率。GJ 411 的输入只到 1020 nm，不向 1100 nm 外推。GJ 876 的 Gaia 与 MUSCLES 对照有差异，不合并为一个数值。</li>
+<li>历史相对谱由 <a href="https://www.stsci.edu/hst/instrumentation/reference-data-for-calibration-and-tools/astronomical-catalogs/phoenix-models-available-in-synphot">STScI 分发的 PHOENIX 模型</a>生成，归一到 400–750 nm 光子份额。版本、模型节点、列和处理方法见站内资料。</li>
+</ul>
+<p><strong>TRAPPIST-1 的光子量是有条件的估算。</strong> 参考谱包含观测和模型，低信噪区采用作者自适应合并的产品。主窗的光子量有较大部分来自模型区间，不能把整条曲线当成直接观测。来源占比、质量标记与替代输入的差异在研究面板分列。新系统中 GJ 876 和 HD 219134 仅提供统一 1 au 的独立对照，未据此推算逐行星光子收支。</p>
+
+<h2>整细胞吸收与叶片测量</h2>
+<p>历史 C 使用的 PCC 6803 和 PCC 6912 权重来自 <a href="https://doi.org/10.3389/fpls.2023.1070359">Battistuzzi 等（2023），图 6B、6A</a>的曲线数字化，未取得完整作者逐点数表。MBIC 11017 权重取自 <a href="https://doi.org/10.1111/nph.70188">Oliver 等（2025）图 1a</a>的<a href="https://doi.org/10.5281/zenodo.15308510">作者数据</a>（T. Oliver、E. Elias、R. Croce）。图线和数值按窗口重采样、归一化或分箱，保留原有的 15 个历史 C 值。相关开放材料遵循各自的 CC BY 条件。C 是相对于指定基准的等光子谱形指标，可以大于 1，不等于吸收率或光合速率。</p>
+<p>叶片使用 R. D. Peters 与 S. D. Noble（2022）的 <a href="https://doi.org/10.20383/103.0606">LOTUS</a>，以及 Mercier、Karlqvist、Hovi 与 Rautiainen（2023）的 <a href="https://data.mendeley.com/datasets/3bkrwhk4p3/1">Mendeley Data V1</a>。两组样品资料按 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 署名。取同编号反射和透射通道，裁切波长范围、核对叶面与测量几何、保留异常标记，并在通过检查的窗口估算表观吸收率。单个样品不代表物种均值。叶片计算假设无大气衰减、垂直入射和固定光学性质。</p>
+
+<h2>传统液态水参考带</h2>
+<p>默认 <a href="https://doi.org/10.3847/1538-4357/aeb5e4">Haqq-Misra、Wolf 与 Kopparapu（2026）</a>的 <a href="https://zenodo.org/records/22964498">ExoColumn v1.1.0</a>，附 <a href="ExoColumn-LICENSE.txt">Blue Marble Space 的 MIT 声明</a>。历史对照为 <a href="https://arxiv.org/abs/1404.5292">Kopparapu 等（2014）</a>。采用一个地球质量的失控温室与最大温室边界。带内时间是固定轨道的几何估算，没有模拟云、自转或真实环境。</p>
+<p>重点系统采用 <a href="https://arxiv.org/html/2402.00923v1">Dreizler 等（2024），表 2、4</a>、<a href="https://github.com/ccifuentesr/CARMENES-V/blob/main/cif20.Mother.v01.csv">Cifuentes 等（2020），表 A.3 中 J22532−142</a> 和 <a href="https://arxiv.org/pdf/2610.13200#page=6">Bétrisey 等（2026），表 4、C.1</a>。各组对照和原始出处见「轨道资料」。</p>
+
+<h2>图像、三维模型与材质</h2>
+<p>程序渲染器将球面采样、着色、灯光和镜头投影组合显示。系外行星、恒星艺术光球和非观测图层均为示意。星图、配色、程序图和计算结果不会赋予对原始数据的新许可。</p>
+<ul>
+<li>18 项模型来自 NASA Visualization Technology Applications and Development（VTAD）。火星、火卫一、火卫二的署名为 Courtesy NASA/JPL-Caltech。以下逐项链接至原始发布页。使用原模型的表面贴图并重新投影，未分发原模型文件。<br><a href="https://science.nasa.gov/resource/mercury-3d-model/">水星</a> · <a href="https://science.nasa.gov/resource/venus-3d-model/">金星</a> · <a href="https://science.nasa.gov/resource/earth-with-clouds-3d-model/">地球</a> · <a href="https://science.nasa.gov/resource/planet-mars-3d-model/">火星</a> · <a href="https://science.nasa.gov/resource/jupiter-3d-model/">木星</a> · <a href="https://science.nasa.gov/resource/saturn-3d-model/">土星</a> · <a href="https://science.nasa.gov/resource/uranus-3d-model/">天王星</a> · <a href="https://science.nasa.gov/resource/neptune-3d-model/">海王星</a> · <a href="https://science.nasa.gov/resource/callisto-3d-model/">木卫四</a> · <a href="https://science.nasa.gov/resource/ceres-3d-model/">谷神星</a> · <a href="https://science.nasa.gov/resource/charon-3d-model/">冥卫一</a> · <a href="https://science.nasa.gov/resource/enceladus-3d-model/">土卫二</a> · <a href="https://science.nasa.gov/resource/europa-3d-model/">木卫二</a> · <a href="https://science.nasa.gov/resource/ganymede-3d-model/">木卫三</a> · <a href="https://science.nasa.gov/resource/io-3d-model/">木卫一</a> · <a href="https://science.nasa.gov/resource/pluto-3d-model/">冥王星</a> · <a href="https://science.nasa.gov/resource/titan-3d-model/">土卫六</a> · <a href="https://science.nasa.gov/resource/triton-3d-model/">海卫一</a> · <a href="https://science.nasa.gov/resource/vesta-3d-model/">灶神星</a> · <a href="https://science.nasa.gov/resource/deimos-mars-moon-3d-model/">火卫二</a> · <a href="https://science.nasa.gov/resource/phobos-mars-moon-3d-model/">火卫一</a></li>
+<li>月球采用 <a href="https://svs.gsfc.nasa.gov/4720/">CGI Moon Kit</a> 的月表拼图。NASA/Goddard Space Flight Center Scientific Visualization Studio，Ernie Wright，LRO/LROC，数据由 Arizona State University 提供。</li>
+<li>太阳 30.4 nm 极紫外图层采用 <a href="https://svs.gsfc.nasa.gov/30362/">NASA/JPL · STEREO 与 SDO 合成图</a>，颜色与映射为展示处理。</li>
+<li>太阳 Hα 图层取自 <a href="https://nispdata.nso.edu/ftp/oHA/hai/202405/mrhai240520/mrhai240520t022425c2284_000.fits">NSO/GONG 第 2284 个卡林顿自转周</a>跨日合成图，做过球面投影、缺测标记与伪彩显示。Data were acquired by GONG instruments operated by NISP/NSO/AURA/NSF with contribution from NOAA. 参见 <a href="https://nso.edu/data/">GONG 致谢</a>与 <a href="https://nso.edu/about/image-use-policy/">NSO 图像政策</a>。</li>
+</ul>
+<p><a href="https://www.nasa.gov/nasa-brand-center/images-and-media/">NASA 媒体使用指南</a> · <a href="https://www.jpl.nasa.gov/jpl-image-use-policy/">JPL 图像使用指南</a>。第三方资料仍须遵守对应权利人的使用条件。网站不使用机构标识表示认证或背书。</p>
+<nav><a href="index.html">返回光合星图</a><a href="whats-new.html">查看累计更新公告</a></nav>
+</body></html>

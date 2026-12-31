@@ -17,7 +17,7 @@ window.atlasDirections = (() => {
     const targets=[];
     for (const [id,h] of Object.entries(hosts)) {
       // The two components share one orbital view. Use A for the joint marker.
-      if (id===host || id==='alphaB' || (host==='alphaB' && id==='alphaA')) continue;
+      if (h.voyage || id===host || id==='alphaB' || (host==='alphaB' && id==='alphaA')) continue;
       const vector=position(h).map((x,i)=>x-origin[i]);
       const pc=Math.hypot(...vector);
       if (!(pc>0 && Number.isFinite(pc))) continue;

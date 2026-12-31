@@ -55,10 +55,42 @@ window.orbitWorld = (() => {
       const days=body.moon ? state.days : state.days+2000;
       return window.solarOrbit(body,days,radial);
     }
-    const angle=phases[state.host][index]+tau*(state.days%body.period)/body.period;
-    const r=radial(body.a);
-    const at=delta=>[r*Math.cos(angle+delta),0,r*Math.sin(angle+delta)];
-    return {position:at(0),at};
+    const M=(body.start??phases[state.host][index])+tau*(state.days%body.period)/body.period;
+    const e=Object.hasOwn(body,'orbitE')?body.orbitE:window.ATLAS_LIGHT?.stars[state.host]?.orbits[body.id]?.e;
+    // Unknown or censored e uses a circular sketch for display only.
+    if (e==null || e===0) {
+      const r=radial(body.a);
+      const at=delta=>[r*Math.cos(M+delta),0,r*Math.sin(M+delta)];
+      return {position:at(0),at,au:e===0?body.a:null};
+    }
+    const E=anomaly(M,e), b=body.a*Math.sqrt(1-e*e);
+    const at=delta=>{
+      const co=Math.cos(E+delta);
+      const r=body.a*(1-e*co);
+      const f=radial(r)/r;
+      return [body.a*(co-e)*f,0,b*Math.sin(E+delta)*f];
+    };
+    return {position:at(0),at,au:body.a*(1-e*Math.cos(E))};
+  }
+  function anomaly(M,e) {
+    let E=M+e*Math.sin(M);
+    for (let i=0;i<12;i++) {
+      const step=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));
+      E-=step;
+      if(Math.abs(step)<1e-13) break;
+    }
+    return E;
+  }
+  // Use the same initial phases and JPL epoch as the renderer. Never infer
+  // physical distance from pixels or use the illustrative TRAPPIST-1 circles.
+  function distanceAt(host,id,days) {
+    const planets=window.ORBIT_CATALOG[host]?.planets;
+    const index=planets?.findIndex(b=>b.id===id)??-1;
+    if(index<0 || !Number.isFinite(days) ||
+       window.ATLAS_LIGHT.stars[host]?.orbits[id]?.e==null) return null;
+    const body=planets[index];
+    if(host==='sun') return window.solarPosition(body,days+2000).au;
+    return orbitFor(body,index,{host,days},x=>x).au;
   }
   function binaryOrbit(days) {
     const {massFractionA:f,periodYears,eccentricity:e}=window.ALPHA_ORBIT;
@@ -323,5 +355,5 @@ window.orbitWorld = (() => {
     }
     return {view,focal,cx,cy,a,b,h,near,point,rotated,planeRow,bodies};
   }
-  return {scaleFor,snapshot,pairView,phaseView,projection,saturnView};
+  return {scaleFor,snapshot,pairView,phaseView,projection,saturnView,distanceAt};
 })();

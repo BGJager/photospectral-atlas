@@ -382,7 +382,7 @@ nav { gap: clamp(19px, 3vw, 54px); }
 #measure[aria-pressed=true],#align[aria-pressed=true] { color:var(--accent); }
 #openData { display:flex; width:100%; justify-content:space-between; font-size:13px; border-top:1px solid var(--hairline); padding-top:11px; }
 #offText { margin-top:11px; }
-#bioPanel:not(.muted) .panelTitle h2::after { content:'示意'; font-size:11px; color:#acb3b8; }
+#bioPanel:not(.muted) .panelTitle h2::after { content:'Q'; font:12px var(--mono); color:#acb3b8; }
 #universe.lineup #measure[aria-pressed=true]::before { content:'✓'; }
 #universe .marker:focus-visible span { visibility:visible; }
 #universe .marker span { letter-spacing:.05em; }
@@ -406,7 +406,7 @@ nav { gap: clamp(19px, 3vw, 54px); }
   #planetStrip button { font-size:13px; }
   #gesture { left:57%; }
   .lineup #gesture { left:50%; }
-  #universe:not(.lineup):has(#bioPanel.muted) #planetInfo {
+  #universe:not(.lineup):has(#bioPanel:is(.muted,.compactBand)) #planetInfo {
     top:calc(50% - var(--deck) / 2 - 84px);
     left:var(--hud); right:auto; width:var(--panelWidth);
   }
@@ -414,7 +414,7 @@ nav { gap: clamp(19px, 3vw, 54px); }
   .lineup #coordinateTools { right:1.15vw; }
 }
 @media (min-width:821px) and (max-height:770px) {
-  #universe:not(.lineup):has(#bioPanel.muted) #planetInfo { top:202px; padding-block:10px; }
+  #universe:not(.lineup):has(#bioPanel:is(.muted,.compactBand)) #planetInfo { top:202px; padding-block:10px; }
   .planetHeading { margin-bottom:8px; }
   .planetHeading :is(img,canvas) { width:43px; height:43px; }
 }

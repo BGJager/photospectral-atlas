@@ -1,0 +1,207 @@
+/* 10 pc neighbourhood — strict separation of catalogue and orbit scenes. */
+.starMap #ncFinder,#ncOpenCatalogue,#ncResearch{
+  font-size:13px;color:#b5dfef;min-height:32px;gap:5px;letter-spacing:.03em;
+}
+.starMap #ncFinder{margin-left:14px}
+#universe #ncFinder svg{width:15px;height:15px}
+#ncOpenCatalogue,#ncResearch{border:1px solid #a2c9e44a;background:#85c4dd0d;border-radius:7px;padding:9px 13px;margin-top:10px}
+#ncResearch:hover,#ncOpenCatalogue:hover{color:var(--accent)}
+#ncGate{padding:23px var(--pad);font-size:14px}
+#ncGate h3{overflow-wrap:anywhere;font-size:20px;line-height:1.5;margin:12px 0}
+#ncGate small{color:#97d8ed;font-size:13px}
+#ncGate p{line-height:1.75;font-size:14px}
+#universe.starMap{--nHud:clamp(16px,2.2vw,34px);--nWidth:clamp(286px,23.4vw,346px)}
+#universe.starMap .systemHead{left:var(--nHud);top:18px}
+#universe.starMap .systemHead h1{margin:5px 0 4px;font-size:clamp(28px,2.35vw,38px)}
+#universe.starMap #factsLine{font-size:13px;color:#b0c4d6;letter-spacing:.015em}
+#universe.starMap #mapList{
+  --edge:#90b2ce40;--sub:#aabdd0;--ink:#edf4f9;--teal:#91dcc9;--ncA:#ffc983;
+  width:var(--nWidth);position:absolute;left:var(--nHud);top:136px;bottom:18px;
+  display:flex;flex-direction:column;min-height:0;gap:8px;
+  padding:13px 14px 9px;
+  background:linear-gradient(152deg,#102031f5 0%,#09111cf2 58%,#07121ee8);
+  border:1px solid var(--edge);border-radius:15px;box-shadow:0 12px 40px #01050845;
+  backdrop-filter:blur(12px);color:var(--ink);font-size:13px;line-height:1.5;
+  font-variant-numeric:tabular-nums;
+}
+#mapList button{font-weight:400;letter-spacing:normal}
+#universe #mapList button{
+  display:flex;justify-content:center;align-items:center;font-size:13px;height:auto;
+  border:0;background:transparent;padding:0;min-height:30px;gap:6px;border-radius:7px;box-shadow:none;
+  color:#ccdeeb;line-height:1.45;width:auto
+}
+#universe #mapList button:hover{color:var(--ncA);background:#c7e5ff0c}
+#universe #mapList button:focus-visible,#mapList :is(summary,select):focus-visible{outline-offset:-2px}
+#universe #mapList svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#universe #mapList small{display:block;color:var(--sub);font:12px/1.44 Arial,'Microsoft YaHei',sans-serif;margin:0;white-space:normal}
+.ncSearchLine{display:flex;min-height:40px;align-items:center;gap:9px;padding-inline:11px 3px;
+  color:#abccdf;border-radius:8px;border:1px solid #7497b452;background:#020b156c}
+.ncSearchLine:focus-within{border-color:#95dae2}
+.ncSearchLine input{flex:1;background:transparent;color:var(--ink);outline:none;border:none;min-width:0;font:inherit;letter-spacing:0;height:34px;font-size:14px}
+.ncSearchLine input::-webkit-search-cancel-button{display:none}
+.ncSearchLine input::placeholder{color:#93a9bb}
+#universe #mapList .ncSearchLine button{min-width:31px}
+.ncFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ncFilters select,#mapList .ncSectionTitle select{appearance:none;border:1px solid var(--edge);border-radius:6px;
+  min-height:32px;min-width:0;width:100%;font-size:12px;background-color:#112232;
+  background-image:linear-gradient(45deg,transparent 50%,#a4b8cb 50%),linear-gradient(135deg,#a4b8cb 50%,transparent 50%);
+  background-size:4px 4px;background-repeat:no-repeat;background-position:calc(100% - 10px) 52%,calc(100% - 6px) 52%;
+  color:#ccdfef;padding:3px 15px 3px 6px;text-overflow:ellipsis}
+.ncFilters select:has(option:checked:not(:first-child)){border-color:#85d6c292;color:#a1ecd5;background-color:#153336}
+.ncGroup,.ncNote,.ncNav,.ncSectionTitle,.ncTitle,.ncMetaRow,.ncStatus,.ncSwitch{
+  display:flex;align-items:center;justify-content:space-between;gap:8px
+}
+.ncGroup{padding-top:5px;color:var(--sub);font-size:12px}
+#ncCount{margin-right:auto}
+#mapList #ncReset{color:var(--ncA)}
+#mapList #ncExport,#mapList #ncExplain{width:29px;min-width:29px}
+#ncQuick{padding:1px 0 9px;color:var(--sub);font-size:12px;border-bottom:1px solid var(--edge);margin-bottom:3px}
+#ncFast{display:grid;grid-template-columns:repeat(3,1fr) 1.45fr;gap:5px;margin-top:6px}
+#universe #ncFast .ncFast{border:1px solid #9bbad42d;color:#deebf5;font-size:12px;letter-spacing:-.02em;border-radius:6px}
+#universe #ncFast .ncFast[aria-pressed=true]{color:#ffd595;border-color:#e6b96d77;background:#dbaf6811}
+#universe #ncFast .ncFast:hover{color:#f6ce96}
+#ncView{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-color:#6f8da459 transparent;scrollbar-width:thin}
+#ncList,#ncSheet{min-width:0;padding-right:3px}
+#ncRows{display:flex;flex-direction:column;gap:1px}
+#universe #mapList button.ncRow{width:100%;justify-content:start;text-align:left;min-height:52px;gap:11px;padding:7px 6px;white-space:normal}
+#universe #mapList button.ncRow:is(:focus-visible,:hover,[aria-current=true]){background:linear-gradient(94deg,#a6793d25,transparent);color:var(--ncA)}
+.ncDesc{flex:1;min-width:0}
+.ncDesc b{display:block;font-weight:500;line-height:1.4;font-size:14px;overflow-wrap:anywhere}
+#universe #mapList .ncDesc small{margin-top:2px;overflow-wrap:anywhere}
+.ncPc{color:var(--sub);letter-spacing:0;font:12px var(--mono);white-space:nowrap}
+.ncDisc{display:inline-flex;width:11px;height:11px;border-radius:50%;flex:none;background:radial-gradient(circle at 33% 30%,#fff,var(--tint) 46%,color-mix(in srgb,var(--tint) 47%,#1e0b09));box-shadow:0 0 10px color-mix(in srgb,var(--tint) 38%,transparent)}
+.ncDim{opacity:.8}
+#ncEmpty{padding:30px 15px;line-height:1.75;color:var(--sub)}
+#universe #mapList #ncMore{width:100%;font-size:13px;min-height:40px;color:var(--teal)}
+.ncNote{font-size:11.5px;color:var(--sub);line-height:1.5;border-top:1px solid var(--edge);padding-top:5px}
+#ncListNote{min-width:0}
+#ncSheet{padding-inline:2px 7px;overflow-wrap:anywhere;line-height:1.6}
+#universe #mapList .ncNav button{color:var(--teal)}
+.ncLeft{font:22px/1 Arial}
+.ncNav{border-bottom:1px solid var(--edge);padding-bottom:6px}
+.ncTitle{justify-content:flex-start;gap:14px;margin:13px 0 5px}
+.ncTitle .ncDisc{width:22px;height:22px}
+.ncTitle h2{font-weight:450;font-size:21px;line-height:1.35;letter-spacing:.02em;min-width:0}
+.ncSub,.ncAlias,.ncDimText,.ncFoot{color:var(--sub);font-size:12px;line-height:1.65}
+.ncFoot{margin-top:12px}
+.ncAlias{margin:4px 0}
+.ncStatus,.ncSwitch{gap:6px;flex-wrap:wrap;justify-content:flex-start;margin:10px 0}
+.ncBadge{color:#c0d0dc;background:#86a6be17;font-size:12px;padding:3px 7px;border-radius:4px}
+.ncBadge.ok{color:var(--teal);background:#7dd6bf11}
+.ncBadge.gold{color:#ebc184;background:#ffbb5412}
+#universe #mapList button.ncGo{width:100%;background:#1c3538;border:1px solid #6cb2a858;color:#a4ecda;margin:11px 0;padding:8px;min-height:37px;white-space:normal}
+#universe #mapList .ncGo:hover{background:#214242}
+#universe #mapList button.ncFamily,#universe #mapList .ncSwitch button{color:var(--ncA);line-height:1.4;padding:2px 3px;white-space:normal;text-align:left}
+.ncTree{margin:8px 0 15px 10px;padding-left:6px;border-left:1px solid #7797b34f}
+.ncTree .ncRow{position:relative}
+.ncTree .ncRow:before{content:'';width:8px;height:1px;background:var(--edge);position:absolute;top:50%;left:-6px}
+#universe #mapList small.ncBranch{margin:13px 16px 3px;color:#86d8ca}
+.ncTip,.ncWarning{margin:12px 0;color:#c1d8e6;font-size:13px;line-height:1.62}
+.ncWarning{color:#f5c28a;border-left:2px solid #e6b6727d;background:#ffb6500b;padding:6px 9px}
+.ncMetaRow{align-items:flex-start;color:#d5e4ee;margin-bottom:3px;font-size:13px}
+.ncMetaRow span:first-child{white-space:nowrap;color:var(--sub)}
+.ncMetaRow span:last-child{text-align:right}
+.ncLink{color:#9bdbfb;font-size:12px}
+.ncFacts{margin:13px 0 6px;border-top:1px solid var(--edge);padding-block:8px}
+.ncFacts summary{cursor:pointer;color:#9bdbfb;min-height:30px}
+.ncErrors summary{cursor:pointer;color:#9bdbfb;line-height:2.3;font-size:12px}
+.ncErrors[open]{padding-bottom:8px}
+.ncErrors .ncMetaRow{font-size:12px}
+#universe #mapList .ncContext[aria-pressed=true]{color:var(--ncA)}
+.ncSectionTitle{margin-block:12px 8px;border-top:1px solid var(--edge);padding-top:11px}
+.ncSectionTitle h3{font-size:14px;font-weight:500;white-space:nowrap}
+#mapList .ncSectionTitle select{width:62%;font-size:13px}
+.ncPlanAxis{padding:3px 0;margin:4px 0 12px}
+.ncScale,.ncTrack{position:relative;height:24px;margin-inline:4px 12px}
+.ncScale span{position:absolute;top:5px;transform:translateX(-50%);color:#a9becf;font:11px var(--mono)}
+.ncScale span:after{position:absolute;content:'';left:50%;height:12px;top:11px;width:1px;background:#657c9755}
+.ncTrack:before{content:'';position:absolute;left:6%;right:6%;background:#7896ad7a;height:1px;top:12px}
+.ncOrb:before{content:'';height:max(0px,calc(var(--stem,0px) - 9px));position:absolute;bottom:100%;left:50%;width:1px;background:#8cb0ca9c;pointer-events:none}
+#universe #mapList button.ncOrb{position:absolute;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;min-height:18px;border-radius:50%;background:#223e4e;color:#c3e2e9;border:1px solid #6cadbd77;font:11px var(--mono)}
+#universe #mapList .ncOrb[aria-pressed=true]{background:#f4c88a;color:#18202a;z-index:2;border-color:#ffda9d}
+
+#ncLegend{
+ display:flex;align-items:center;justify-content:center;gap:10px 15px;
+ position:absolute;bottom:24px;left:calc(50% + 110px);transform:translateX(-50%);
+ font-size:12px;color:#bdcdda;padding:3px 10px;white-space:nowrap;
+ background:#070f18dc;border:1px solid #97b8d531;border-radius:9px;pointer-events:auto;
+}
+#ncClassKey{display:flex;align-items:center;gap:4px}
+#ncClassKey .ncKey{font-size:12px;gap:5px;min-height:29px;min-width:30px;padding:0 5px;color:#c3d3df}
+#ncClassKey button:before{content:'';height:7px;width:7px;border-radius:50%;background:var(--tint)}
+#ncClassKey button:hover,#ncClassKey .ncKey[aria-pressed=true]{color:#ffdeae;background:#ffe8b011;border-radius:5px;box-shadow:inset 0 -1px 0 #ffda99}
+#ncLegend label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+#ncPoles{margin:0;accent-color:#f7c882}
+#ncTip{position:absolute;max-width:calc(100% - 16px);line-height:1.4;pointer-events:none;background:#091623f8;border:1px solid #a4c5df59;padding:7px 11px;color:#ffdda4;border-radius:6px;font:13px/1.4 Arial,"Microsoft YaHei",sans-serif}
+#universe.starMap #gesture,#universe.starMap #mapClock{display:none}
+#universe.minimal #ncLegend,#universe.minimal #ncTip,#universe.minimal #mapList{display:none}
+@media(max-height:790px) and (min-width:821px){
+ #universe.starMap .systemHead{top:10px}
+ #universe.starMap #mapList{top:110px;bottom:14px;padding-block:10px 7px;gap:5px}
+ #universe.starMap .systemHead h1{font-size:28px;margin:2px 0}
+ #universe #mapList button.ncRow{min-height:46px;padding-block:6px}
+ #ncQuick{margin-top:4px}
+}
+@media(max-width:1140px) and (min-width:821px){
+ #universe.starMap #mapList{width:284px;padding-inline:11px}
+ #ncLegend{left:calc(50% + 141px)}
+}
+@media(max-width:820px){
+ #universe.starMap{--nWidth:100%;padding-bottom:0}
+ #universe.starMap .systemHead{left:0;top:0;padding-top:12px}
+ #universe.starMap #mapList{
+  order:3;position:relative;top:auto;left:auto;bottom:auto;margin:0;
+  height:clamp(410px,67svh,685px);max-height:none;width:100%;
+  padding:14px var(--hud) max(13px,env(safe-area-inset-bottom));border-radius:0;border:0;border-top:1px solid var(--edge);
+ }
+ #universe.starMap #viewport{height:clamp(362px,48svh,485px);min-height:355px}
+ #universe.starMap #scaleBox{top:0;right:var(--hud)}
+ #universe.starMap #coordinateTools{bottom:43px}
+ #universe.starMap #ncLegend{inset:auto 0 0;transform:none;border:none;border-radius:0;padding:3px var(--hud);gap:9px}
+ #ncClassKey{gap:3px}
+ #ncClassKey .ncKey{padding:0 4px;gap:4px;min-height:33px;min-width:26px}
+ #ncView{overscroll-behavior:auto}
+ #ncRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:3px 14px}
+ #ncSheet{max-width:530px;margin:auto}
+ #universe #ncFast .ncFast{min-height:34px}
+ #universe.starMap #factsLine{font-size:12px}
+ #universe.starMap #ncFinder{margin-left:6px;min-height:33px}
+ .ncFilters select{min-height:35px;font-size:13px}
+ #ncSearch{font-size:16px}
+}
+@media(max-width:420px){
+ #universe.starMap #ncLegend{padding-inline:4px;gap:6px;font-size:11px}
+ #ncClassKey .ncKey{min-width:24px;padding:0 3px;font-size:11px}
+ #ncClassKey .ncKey:before{height:6px;width:6px}
+ #ncLegend label{gap:4px}
+ #universe.starMap #scaleBox{top:0}
+ .ncFilters select{font-size:12px}
+ #universe.starMap .systemHead h1{font-size:26px}
+}
+@media(max-width:350px){
+ #ncLegend label{font-size:0;gap:0}
+ #ncLegend label:after{content:'垂线';font-size:11px;margin-left:4px}
+}
+@media(min-width:821px) and (max-height:790px){
+ #universe.starMap{height:max(320px,calc(100svh - var(--head) - 1px))}
+ #universe.starMap #ncLegend{bottom:11px}
+}
+@media(min-width:821px) and (max-height:530px){
+ #universe.starMap .systemHead{top:5px;display:flex;gap:5px;align-items:center}
+ #universe.starMap .systemHead h1{font-size:19px}
+ #universe.starMap .systemHead .systemTitle{order:-1}
+ #universe.starMap #factsLine{display:none}
+ #universe.starMap #mapList{top:50px;bottom:8px;gap:4px;padding-block:6px}
+ #universe.starMap #coordinateTools{gap:4px;right:15px;top:51%}
+ #universe.starMap #coordinateTools button{height:31px;width:31px}
+ #universe.starMap #scaleBox{top:7px;right:15px}
+ #universe.starMap #ncLegend{bottom:6px}
+ #universe.starMap .ncNote{min-height:25px}
+}
+@media(min-width:535px) and (max-width:820px) and (max-height:540px){
+ #universe.starMap .systemHead{display:flex;align-items:center;gap:9px;padding-block:2px;height:47px;min-height:0}
+ #universe.starMap .systemHead .systemTitle{order:-1}
+ #universe.starMap .systemHead h1{font-size:20px}
+ #universe.starMap #factsLine{display:none}
+ #universe.starMap #viewport{min-height:0;height:max(260px,calc(100svh - var(--head) - 48px))}
+}

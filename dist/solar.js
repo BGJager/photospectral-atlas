@@ -136,20 +136,23 @@ window.solarAtlas = (() => {
     const first=state.bodies[0]?.a || 1;
     const last=state.bodies.at(-1)?.a || 1;
     const solar=state.host==='sun' && !state.parent;
-    const limit=solar ? state.field.limit : last;
+    const limit=solar ? state.field.limit : host.voyage ?
+      Math.max(...host.planets.map(p=>p.a*(1+(p.orbitE??0)))) : last;
     let exponent=1;
     if (!state.linear && first!==last) {
       if (solar) exponent=state.field.exponent;
       else if (state.parent) exponent=.38;
       else exponent=Math.min(1,Math.log(.27)/Math.log(first/last));
     }
+    if(host.voyage&&!state.linear&&first!==last) exponent=Math.max(.12,Math.min(1,Math.log(.24)/Math.log(first/limit)));
     const radial=distance=>(distance/limit)**exponent;
     const units=state.parent ? 1 : AU;
     const physical=radius=>radius/units/limit;
-    const size=state.parent ? .16 : .065*host.radius**.22;
+    const size=state.parent ? .16 : host.voyage ? .068 : .065*host.radius**.22;
     const clearance=state.parent?.id==='saturn' ? .32 : .40;
     const centralRadius=state.parent ? state.parent.radius : host.radius*695700;
-    const central=state.physical ? physical(centralRadius) : Math.min(size,clearance*radial(first));
+    const firstEdge=host.voyage?Math.min(...host.planets.map(p=>p.a*(1-(p.orbitE??0)))):first;
+    const central=state.physical ? physical(centralRadius) : Math.min(size,clearance*radial(firstEdge));
     function bodyRadius(body) {
       if (state.physical) return body.radius ? physical(body.radius) : 0;
       if (state.parent) {
@@ -161,7 +164,7 @@ window.solarAtlas = (() => {
         if (parent) return body.radius*bodyRadius(parent)/parent.radius;
       }
       const relative=body.radius ? (body.radius/6371)**.66 : state.host==='epsilon'?2.6:1;
-      const factor=solar && state.range==='inner' ? .008 : solar ? .0047 : .009;
+      const factor=solar && state.range==='inner' ? .008 : solar ? .0047 : host.voyage ? .014 : .009;
       return Math.min(factor,.053*radial(first))*relative;
     }
     return {radial,exponent,central,bodyRadius,limit};

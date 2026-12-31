@@ -59,7 +59,11 @@ window.buildPortrait = function buildPortrait({state,host,planet,link,refresh,se
         link('https://ssd.jpl.nasa.gov/planets/phys_par.html','JPL 物理参数');
     } else {
       intro=host.note;
-      note='地表与大气为艺术想象，照明为示意。';
+      if(host.voyage){
+        facts.push(['偏心率',planet.orbitE==null?(planet.source.limit==='1'?'仅有上限':'未采用'):String(planet.orbitE)]);
+        intro=window.VoyageUI.planetNote(planet);
+      }
+      note=host.voyage?'程序绘制的示意球面，不表示实测半径、颜色、大气或地貌。':'地表与大气为艺术想象，照明为示意。';
       references=link(host.source,'NASA 系外行星档案');
     }
   } else if (solar) {
@@ -70,6 +74,14 @@ window.buildPortrait = function buildPortrait({state,host,planet,link,refresh,se
     references=link('https://nispdata.nso.edu/ftp/oHA/hai/202405/mrhai240520/mrhai240520t022425c2284_000.fits','GONG FITS')+' · '+
       link('https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html','NASA 太阳参数')+
       ' · '+link('https://svs.gsfc.nasa.gov/30362/','NASA SVS 观测图');
+  } else if(host.voyage){
+    category='目录宿主  /  '+host.type;
+    const input=window.AtlasVoyage.waterInput(state.host)?.adopt;
+    intro=window.VoyageUI.intro(host);
+    facts.push(['光谱型',host.type],['距太阳',(host.pc*3.26156).toFixed(2)+' 光年'],['可示意轨道',host.planets.length+' 条']);
+    if(input)facts.push(['参考温度',input.T+' K'],['参考光度',input.L+' L☉']);
+    note='光球外观与大小仅作示意，不用于光量计算。';
+    references=link(host.source,'NASA 系外行星档案')+(input?' · '+link(input.url,input.cite):'');
   } else {
     category=host.category+'  /  '+host.type;
     intro=host.text || host.note;
