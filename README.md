@@ -2,7 +2,7 @@
 
 从邻星回望太阳，比较行星轨道上的光量，再用具名叶片的测量曲线估算能吸收多少光子。
 
-[打开光合星图](https://photospectral-atlas-10pc.bghuizhong007.chatgpt.site/) · [阅读图文公告](https://photospectral-atlas-10pc.bghuizhong007.chatgpt.site/whats-new.html) · [查看更新记录](./CHANGELOG.md) · [下载离线版](https://github.com/BGJager/photospectral-atlas/releases/tag/v0.8.6)
+[GitHub Pages 入口](https://bgjager.github.io/photospectral-atlas/) · [GPT 正式站](https://photospectral-atlas-10pc.bghuizhong007.chatgpt.site/) · [图文公告](https://bgjager.github.io/photospectral-atlas/whats-new.html) · [更新记录](./CHANGELOG.md) · [离线下载](https://github.com/BGJager/photospectral-atlas/releases/latest)
 
 ## 第一次打开
 
@@ -30,6 +30,14 @@ python -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
 打开 [本机预览](http://127.0.0.1:8000/)。`dist/` 是静态站目录，部署时须包含已生成的纹理。使用 Node.js 20 或更高版本，将 `node tools/build_offline.mjs offline` 的输出写到新的 `offline/` 目录，可直接从本机打开。执行 `node --test tests/*.test.cjs` 可复查核心计算与导航。浏览器回归需要本机已有 Playwright 和 Chrome 或 Edge，例如 `node tests/voyage-flow.cjs offline/index.html checks-v086`，检查输出目录必须是新目录。
+
+## GitHub Pages 发布
+
+Pages 仅发布本仓库最新的正式 GitHub Release。日常提交、单独推标签、草稿和预发布都不更新站点。Pages 的发布与 GPT 站点相互独立。
+
+1. 在包含本工作流的提交上创建形如 `v0.8.7` 的标签。确认 `dist/index.html` 的版本号一致，保留 `credits.html`、`whats-new.html` 和模型署名。
+2. 先把 `photospectral-atlas-v0.8.7-offline.zip` 附在草稿上，再发布为最新正式版。工作流读取该标签的 `dist/`，校验附件摘要，仅提取所缺的六张 TRAPPIST-1 贴图。若未附 ZIP 且贴图生成器仍与 v0.8.6 一致，允许复用已校验的六张原图。若生成器有改动，请提供与版本匹配的附件。
+3. 在 Actions 的 **Publish stable Atlas to Pages** 查看结果。若发布工具未触发事件，或需要重试，用 **Run workflow** 选择 `main`，它只会重新构建当前最新正式版。发布失败时不会用未通过检查的文件覆盖上一个站点。
 
 ## 来源和使用范围
 
